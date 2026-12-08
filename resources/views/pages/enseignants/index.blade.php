@@ -194,7 +194,8 @@
       </div>
       <div class="form-group">
         <label for="teacher-email">E-mail</label>
-        <input class="form-control" id="teacher-email" name="email" type="email" value="{{ old('email') }}" maxlength="100">
+        <input class="form-control" id="teacher-email" name="email" type="email" value="{{ old('email') }}" maxlength="100" aria-describedby="teacher-email-hint">
+        <small id="teacher-email-hint" class="text-muted">Le compte SICORE de l’enseignant est créé avec cette adresse et une invitation lui est envoyée.</small>
       </div>
       <div class="form-group">
         <label for="teacher-date-naissance">Date de naissance</label>
