@@ -14,7 +14,7 @@ test('bank lengths and automatic key have actionable messages', () => {
   assert.match(message(field({ name: 'compte_bancaire[code_guichet]', value: '123' }), 'Code guichet'), /exactement 5 chiffres/);
   assert.match(message(field({ name: 'compte_bancaire[numero_compte]', value: '123' }), 'Compte'), /exactement 12 chiffres/);
   assert.match(message(field({ name: 'compte_bancaire[code_banque]', value: 'XX012' }), 'Banque'), /SN suivi de 3/);
-  assert.match(message(field({ name: 'compte_bancaire[cle_rib]', required: true }), 'Cl?'), /calculer la clé RIB/);
+  assert.match(message(field({ name: 'compte_bancaire[cle_rib]', required: true }), 'Cl?'), /Saisissez la clé RIB/);
 });
 test('identity, email, age and numeric constraints explain the correction', () => {
   assert.match(message(field({ value: '123' }), 'Nom'), /commencer par une lettre/);

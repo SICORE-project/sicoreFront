@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { ribKey } = require('../../public/assets/js/teacher-rib.js');
+const { ribKey, ribKeyProblem } = require('../../public/assets/js/teacher-rib.js');
 const samples = [
   ['SN012', '01301', '035159896701', '97'],
   ['SN010', '01520', '015618200086', '22'],
@@ -21,4 +21,14 @@ test('rejects incomplete, oversized and non-numeric coordinates', () => {
     ['SN012', '01301', '0351598967010'], ['SN012', '1301', '035159896701'],
     ['SN012', '01301', '03515989670A'], ['FR012', '01301', '035159896701'],
   ]) assert.equal(ribKey(...input), '');
+});
+
+test('la clé saisie est comparée à la clé calculée', () => {
+  assert.equal(ribKeyProblem('SN012', '01301', '035159896701', '97'), '');
+  assert.match(ribKeyProblem('SN012', '01301', '035159896701', '12'), /saisie \(12\).*calculée par le système \(97\)/);
+  // Code guichet erroné : la clé saisie (juste pour le vrai guichet) ne correspond plus.
+  assert.notEqual(ribKeyProblem('SN012', '01302', '035159896701', '97'), '');
+  // RIB incomplet ou clé incomplète : pas encore de contrôle.
+  assert.equal(ribKeyProblem('SN012', '0130', '035159896701', '12'), '');
+  assert.equal(ribKeyProblem('SN012', '01301', '035159896701', '1'), '');
 });

@@ -278,7 +278,7 @@
       <div class="form-group"><label for="teacher-code-banque">Code banque <span class="required">*</span></label><input class="form-control" id="teacher-code-banque" name="compte_bancaire[code_banque]" pattern="SN[0-9]{3}" title="SN suivi de 3 chiffres" minlength="5" maxlength="5" required value="{{ old('compte_bancaire.code_banque') }}"></div>
       <div class="form-group"><label for="teacher-code-guichet">Code guichet <span class="required">*</span></label><input class="form-control" id="teacher-code-guichet" name="compte_bancaire[code_guichet]" pattern="[0-9]{5}" inputmode="numeric" minlength="5" maxlength="5" required value="{{ old('compte_bancaire.code_guichet') }}"></div>
       <div class="form-group"><label for="teacher-numero-compte">Numéro de compte <span class="required">*</span></label><input class="form-control" id="teacher-numero-compte" name="compte_bancaire[numero_compte]" pattern="[0-9]{12}" inputmode="numeric" minlength="12" maxlength="12" required value="{{ old('compte_bancaire.numero_compte') }}"></div>
-      <div class="form-group"><label for="teacher-cle-rib">Clé RIB <span class="required">*</span></label><input class="form-control" id="teacher-cle-rib" name="compte_bancaire[cle_rib]" readonly pattern="[0-9]{2}" placeholder="Calcul automatique" minlength="2" maxlength="2" required value="{{ old('compte_bancaire.cle_rib') }}"></div>
+      <div class="form-group"><label for="teacher-cle-rib">Clé RIB <span class="required">*</span></label><input class="form-control" id="teacher-cle-rib" name="compte_bancaire[cle_rib]" pattern="[0-9]{2}" inputmode="numeric" placeholder="2 chiffres" minlength="2" maxlength="2" required value="{{ old('compte_bancaire.cle_rib') }}"></div>
     </div>
     <input type="hidden" name="est_actif" value="1">
 
@@ -390,7 +390,7 @@
         <div class="form-group"><label for="edit-teacher-code-banque">Code banque <span class="required">*</span></label><input class="form-control" id="edit-teacher-code-banque" name="compte_bancaire[code_banque]" pattern="SN[0-9]{3}" title="SN suivi de 3 chiffres" minlength="5" maxlength="5" required></div>
         <div class="form-group"><label for="edit-teacher-code-guichet">Code guichet <span class="required">*</span></label><input class="form-control" id="edit-teacher-code-guichet" name="compte_bancaire[code_guichet]" pattern="[0-9]{5}" inputmode="numeric" minlength="5" maxlength="5" required></div>
         <div class="form-group"><label for="edit-teacher-numero-compte">Numéro de compte <span class="required">*</span></label><input class="form-control" id="edit-teacher-numero-compte" name="compte_bancaire[numero_compte]" pattern="[0-9]{12}" inputmode="numeric" minlength="12" maxlength="12" required></div>
-        <div class="form-group"><label for="edit-teacher-cle-rib">Clé RIB <span class="required">*</span></label><input class="form-control" id="edit-teacher-cle-rib" name="compte_bancaire[cle_rib]" readonly pattern="[0-9]{2}" placeholder="Calcul automatique" minlength="2" maxlength="2" required></div>
+        <div class="form-group"><label for="edit-teacher-cle-rib">Clé RIB <span class="required">*</span></label><input class="form-control" id="edit-teacher-cle-rib" name="compte_bancaire[cle_rib]" pattern="[0-9]{2}" inputmode="numeric" placeholder="2 chiffres" minlength="2" maxlength="2" required></div>
       </div></div>
     </section>
     <input type="hidden" name="est_actif" value="1">
@@ -1510,6 +1510,7 @@ document.addEventListener('DOMContentLoaded', function () {
       document.getElementById('edit-teacher-code-guichet').value = account.code_guichet || '';
       document.getElementById('edit-teacher-numero-compte').value = account.numero_compte || '';
       document.getElementById('edit-teacher-cle-rib').value = account.cle_rib || '';
+      if (window.teacherRibCheck) window.teacherRibCheck('edit-teacher-');
       document.getElementById('edit-teacher-code-banque').dispatchEvent(new Event('input', { bubbles: true }));
       applyDiplomeSalary(document.getElementById('edit-teacher-diplome'), editStatus, editCategorie, document.getElementById('edit-teacher-salaire'));
       calculateEditParts();
