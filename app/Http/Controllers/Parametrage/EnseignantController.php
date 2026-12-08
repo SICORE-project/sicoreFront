@@ -330,7 +330,7 @@ class EnseignantController extends Controller
             'prenom' => ['required', 'string', 'max:50', "regex:/\A\p{L}[\p{L}\p{M} ’'-]*\z/u"],
             'date_naissance' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->format('Y-m-d')],
             'telephone' => ['required', 'string', 'max:20', "regex:/\A\+?[0-9][0-9 ()-]*\z/"],
-            'email' => ['nullable', 'email', 'max:100'],
+            'email' => [$request->isMethod('post') ? 'required' : 'nullable', 'email', 'max:100'],
             'adresse' => ['nullable', 'string', 'max:255'],
             'lieu_naissance' => ['nullable', 'string', 'max:100'],
             'cni' => ['required', 'string', 'regex:/\A[0-9]{13,15}\z/'],
@@ -379,6 +379,8 @@ class EnseignantController extends Controller
             'date_naissance.before_or_equal' => 'L’enseignant doit avoir au moins 18 ans.',
             'date_naissance.date' => 'Veuillez saisir une date de naissance valide.',
             'email.email' => 'Veuillez saisir une adresse e-mail valide.',
+            'email.required' => 'L’adresse e-mail est obligatoire : elle sert à créer le compte SICORE de l’enseignant.',
+            'date_naissance.required' => 'La date de naissance est obligatoire.',
             'matricule.string' => 'Le matricule doit être saisi au format chiffres/lettre majuscule.',
             'matricule.regex' => $fonctionnaire
                 ? 'Le matricule d’un fonctionnaire doit contenir 6 chiffres suivis de / et d’une lettre majuscule (exemple : 543678/F), sans espaces.'

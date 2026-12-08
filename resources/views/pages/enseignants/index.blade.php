@@ -193,12 +193,12 @@
         <input class="form-control" id="teacher-prenom" name="prenom" value="{{ old('prenom') }}" maxlength="50" required>
       </div>
       <div class="form-group">
-        <label for="teacher-email">E-mail</label>
-        <input class="form-control" id="teacher-email" name="email" type="email" value="{{ old('email') }}" maxlength="100" aria-describedby="teacher-email-hint">
+        <label for="teacher-email">E-mail <span class="required">*</span></label>
+        <input class="form-control" id="teacher-email" name="email" type="email" value="{{ old('email') }}" maxlength="100" required aria-describedby="teacher-email-hint">
         <small id="teacher-email-hint" class="text-muted">Le compte SICORE de l’enseignant est créé avec cette adresse et une invitation lui est envoyée.</small>
       </div>
       <div class="form-group">
-        <label for="teacher-date-naissance">Date de naissance</label>
+        <label for="teacher-date-naissance">Date de naissance <span class="required">*</span></label>
         <input class="form-control" id="teacher-date-naissance" name="date_naissance" type="date" required value="{{ old('date_naissance') }}" max="{{ now()->subYears(18)->format('Y-m-d') }}" aria-describedby="teacher-date-naissance-error"><span class="teacher-birth-error" id="teacher-date-naissance-error" role="alert" hidden></span>
       </div>
       <div class="form-group">
