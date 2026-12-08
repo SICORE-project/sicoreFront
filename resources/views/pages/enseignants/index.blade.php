@@ -1306,7 +1306,9 @@ document.addEventListener('DOMContentLoaded', function () {
     children.required = true;
     if (!married) { wives.value = '0'; spouse.value = '0'; }
     var single = document.getElementById('teacher-couple').value === 'celibataire';
-    document.getElementById('teacher-parts').value = Math.min(5, (single ? 1 : 2) + Math.max(0, Number(children.value) || 0) * .5);
+    // Conjoint qui travaille : 0,5 part de moins (même règle que l'API).
+    var base = single ? 1 : (married && spouse.value === '1' ? 1.5 : 2);
+    document.getElementById('teacher-parts').value = Math.min(5, base + Math.max(0, Number(children.value) || 0) * .5);
     applyTeacherStatus('teacher-');
   }
   function refreshCreateTeacherStatus() {
@@ -1556,7 +1558,9 @@ document.addEventListener('DOMContentLoaded', function () {
     children.required = true;
     if (!married) { wives.value = '0'; spouse.value = '0'; }
     var single = document.getElementById('edit-teacher-couple').value === 'celibataire';
-    document.getElementById('edit-teacher-parts').value = Math.min(5, (single ? 1 : 2) + Math.max(0, Number(children.value) || 0) * .5);
+    // Conjoint qui travaille : 0,5 part de moins (même règle que l'API).
+    var base = single ? 1 : (married && spouse.value === '1' ? 1.5 : 2);
+    document.getElementById('edit-teacher-parts').value = Math.min(5, base + Math.max(0, Number(children.value) || 0) * .5);
     applyTeacherStatus('edit-teacher-');
   }
   document.getElementById('edit-teacher-couple').addEventListener('change', calculateEditParts);
