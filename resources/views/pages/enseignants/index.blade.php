@@ -249,10 +249,18 @@
         <label for="teacher-statut">Statut <span class="required">*</span></label>
         <select class="form-control" id="teacher-statut" name="statut" required>
           <option value="en_activite" @selected(old('statut', 'en_activite') === 'en_activite')>En activité</option>
-          <option value="abandon">Abandon</option><option value="retraite" @selected(old('statut') === 'retraite')>Retraité</option>
+          <option value="abandon" @selected(old('statut') === 'abandon')>Abandon</option>
+          <option value="retraite" @selected(old('statut') === 'retraite')>Retraité</option>
+          <option value="decede" @selected(old('statut') === 'decede')>Décédé</option>
           <option value="suspension_provisoire" @selected(old('statut') === 'suspension_provisoire')>Suspension provisoire</option>
           <option value="cessation_paiement" @selected(old('statut') === 'cessation_paiement')>Cessation de paiement</option>
         </select>
+        <small class="text-muted">Décédé, abandon ou retraité : l’enseignant est automatiquement désactivé.</small>
+      </div>
+      <div class="form-group">
+        <label for="teacher-date-statut">Date du statut</label>
+        <input class="form-control" id="teacher-date-statut" name="date_statut" type="date" value="{{ old('date_statut') }}" max="{{ now()->toDateString() }}">
+        <small class="text-muted">Par défaut : date d’enregistrement.</small>
       </div>
 
       <div class="form-group"><label for="teacher-lieu-naissance">Lieu de naissance</label><input class="form-control" id="teacher-lieu-naissance" name="lieu_naissance" value="{{ old('lieu_naissance') }}" maxlength="100"></div>
@@ -351,7 +359,8 @@
         <div class="form-group"><label for="edit-teacher-ia">Inspection académique (IA) <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-ia" name="ia_id" required data-edit-teacher-ia data-iefs-url="{{ route('enseignants.iefs') }}"><option value="">Sélectionner une IA</option>@foreach ($academies as $academy)<option value="{{ data_get($academy, 'id') }}">{{ data_get($academy, 'libelle', data_get($academy, 'nom', 'IA')) }}</option>@endforeach</select>@if ($drhAccess->allowsRoute('enseignants.referentiels.store'))<button class="icon-action" type="button" data-referentiel-open="ia" data-referentiel-target="edit-teacher-ia" title="Ajouter une IA" aria-label="Ajouter une IA"><i class="fa-solid fa-plus"></i></button>@endif</div></div>
         <div class="form-group"><label for="edit-teacher-ief">Inspection de l’Éducation et de la Formation (IEF) <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-ief" name="ief_id" required disabled data-edit-teacher-ief><option value="">Sélectionner d’abord une IA</option></select>@if ($drhAccess->allowsRoute('enseignants.referentiels.store'))<button class="icon-action" type="button" data-referentiel-open="ief" data-referentiel-target="edit-teacher-ief" title="Ajouter un IEF" aria-label="Ajouter un IEF"><i class="fa-solid fa-plus"></i></button>@endif</div></div>
         <div class="form-group"><label for="edit-teacher-date-recrutement">Date de recrutement</label><input class="form-control" id="edit-teacher-date-recrutement" name="date_recrutement" type="date"></div>
-        <div class="form-group"><label for="edit-teacher-statut">Statut <span class="required">*</span></label><select class="form-control" id="edit-teacher-statut" name="statut" required><option value="en_activite">En activité</option><option value="abandon">Abandon</option><option value="retraite">Retraité</option><option value="suspension_provisoire">Suspension provisoire</option><option value="cessation_paiement">Cessation de paiement</option></select></div>
+        <div class="form-group"><label for="edit-teacher-statut">Statut <span class="required">*</span></label><select class="form-control" id="edit-teacher-statut" name="statut" required><option value="en_activite">En activité</option><option value="abandon">Abandon</option><option value="retraite">Retraité</option><option value="decede">Décédé</option><option value="suspension_provisoire">Suspension provisoire</option><option value="cessation_paiement">Cessation de paiement</option></select></div>
+        <div class="form-group"><label for="edit-teacher-date-statut">Date du changement de statut</label><input class="form-control" id="edit-teacher-date-statut" name="date_statut" type="date" max="{{ now()->toDateString() }}"><small class="text-muted" id="edit-teacher-statut-trace" aria-live="polite"></small></div>
         <div class="form-group"><label for="edit-teacher-statut-enseignant">Statut <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-statut-enseignant" name="statut_enseignant_id" required><option value="">Sélectionner un statut</option>@foreach ($statutOptions ?? [] as $option)<option value="{{ data_get($option, 'id') }}" data-corps-code="{{ data_get($option, 'code') }}" data-fonctionnaire="{{ $isFonctionnaireStatus($option) ? '1' : '0' }}" @selected((string) old('statut_enseignant_id') === (string) data_get($option, 'id'))>{{ data_get($option, 'libelle') }}</option>@endforeach</select><button class="icon-action" type="button" data-referentiel-open="statut_enseignant" data-referentiel-target="edit-teacher-statut-enseignant" title="Ajouter un statut"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></div></div>
 <div class="form-group" data-teacher-corps-field><label for="edit-teacher-corps">Corps <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-corps" name="corps_id" required><option value="">Sélectionner un corps</option>@foreach ($corpsOptions as $corps)<option value="{{ data_get($corps, 'id') }}" data-corps-code="{{ data_get($corps, 'code') }}">{{ data_get($corps, 'libelle', 'Corps') }}</option>@endforeach</select><button class="icon-action" type="button" data-referentiel-open="corps" data-referentiel-target="edit-teacher-corps" title="Ajouter un corps" aria-label="Ajouter un corps"><i class="fa-solid fa-plus"></i></button></div></div>
       <div class="form-group"><label for="edit-teacher-diplome">Diplôme</label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-diplome" name="diplome_id"><option value="">Sélectionner un diplôme</option>@foreach($diplomeOptions as $diplome)<option value="{{ data_get($diplome, 'id') }}" data-salaire-brut="{{ data_get($diplome, 'salaire_brut') }}" data-categorie-id="{{ data_get($diplome, 'categorie_id', data_get($diplome, 'categorie.id')) }}">{{ data_get($diplome, 'libelle') }}</option>@endforeach</select><button class="icon-action" type="button" data-referentiel-open="diplome" data-referentiel-target="edit-teacher-diplome" title="Ajouter un diplôme" aria-label="Ajouter un diplôme"><i class="fa-solid fa-plus"></i></button></div></div>
@@ -1022,7 +1031,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var createStep = 1;
   var createGroups = [
     ['teacher-statut-enseignant', 'teacher-corps', 'teacher-matricule', 'teacher-indice', 'teacher-cni', 'teacher-nom', 'teacher-prenom', 'teacher-date-naissance', 'teacher-lieu-naissance', 'teacher-genre'],
-    ['teacher-ia', 'teacher-ief', 'teacher-lieu-service', 'teacher-diplome', 'teacher-syndicat', 'teacher-categorie', 'teacher-salaire', 'teacher-discipline', 'teacher-date-recrutement', 'teacher-statut'],
+    ['teacher-ia', 'teacher-ief', 'teacher-lieu-service', 'teacher-diplome', 'teacher-syndicat', 'teacher-categorie', 'teacher-salaire', 'teacher-discipline', 'teacher-date-recrutement', 'teacher-statut', 'teacher-date-statut'],
     ['teacher-couple', 'teacher-conjoint-travaille', 'teacher-enfants', 'teacher-femmes', 'teacher-parts'],
     ['teacher-email', 'teacher-telephone', 'teacher-banque', 'teacher-code-banque', 'teacher-code-guichet', 'teacher-numero-compte', 'teacher-cle-rib']
   ];
@@ -1042,7 +1051,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!official) {
       corps.classList.remove('is-invalid');
     }
-    ['salaire', 'date-recrutement', 'diplome', 'statut'].forEach(function (name) {
+    var situation = document.getElementById(prefix + 'statut');
+    if (situation) {
+      var situationVisible = prefix !== 'teacher-' || createStep === 2;
+      situation.disabled = false;
+      situation.closest('.form-group').hidden = !situationVisible;
+      situation.closest('.form-group').style.display = situationVisible ? '' : 'none';
+    }
+    ['salaire', 'date-recrutement', 'diplome'].forEach(function (name) {
       var field = document.getElementById(prefix + name);
       if (!field) return;
       field.disabled = official;
@@ -1082,7 +1098,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   var editFieldGroups = {
     1: ['edit-teacher-statut-enseignant', 'edit-teacher-corps', 'edit-teacher-matricule', 'edit-teacher-indice', 'edit-teacher-cni', 'edit-teacher-nom', 'edit-teacher-prenom', 'edit-teacher-date-naissance', 'edit-teacher-lieu-naissance', 'edit-teacher-genre'],
-    2: ['edit-teacher-ia', 'edit-teacher-ief', 'edit-teacher-lieu-service', 'edit-teacher-diplome', 'edit-teacher-syndicat', 'edit-teacher-categorie', 'edit-teacher-salaire', 'edit-teacher-discipline', 'edit-teacher-date-recrutement', 'edit-teacher-statut'],
+    2: ['edit-teacher-ia', 'edit-teacher-ief', 'edit-teacher-lieu-service', 'edit-teacher-diplome', 'edit-teacher-syndicat', 'edit-teacher-categorie', 'edit-teacher-salaire', 'edit-teacher-discipline', 'edit-teacher-date-recrutement', 'edit-teacher-statut', 'edit-teacher-date-statut'],
     3: ['edit-teacher-couple', 'edit-teacher-conjoint-travaille', 'edit-teacher-enfants', 'edit-teacher-femmes', 'edit-teacher-parts'],
     4: ['edit-teacher-email', 'edit-teacher-telephone', 'edit-teacher-banque', 'edit-teacher-code-banque', 'edit-teacher-code-guichet', 'edit-teacher-numero-compte', 'edit-teacher-cle-rib']
   };
@@ -1468,6 +1484,18 @@ document.addEventListener('DOMContentLoaded', function () {
       updateEditCategorieVisibility();
       document.getElementById('edit-teacher-date-recrutement').value = teacher.date_recrutement || '';
       document.getElementById('edit-teacher-statut').value = teacher.statut || 'en_activite';
+      var editStatut = document.getElementById('edit-teacher-statut');
+      var editDateStatut = document.getElementById('edit-teacher-date-statut');
+      editDateStatut.value = teacher.date_statut || '';
+      // Nouveau statut : la date proposée est celle du jour, pas celle de l'ancien statut.
+      editStatut.onchange = function () {
+        editDateStatut.value = editStatut.value === (teacher.statut || 'en_activite')
+          ? (teacher.date_statut || '') : editDateStatut.max;
+      };
+      document.getElementById('edit-teacher-statut-trace').textContent = teacher.date_statut
+        ? 'Statut « ' + (teacher.statut_libelle || teacher.statut) + ' » depuis le ' + teacher.date_statut.split('-').reverse().join('/')
+          + (teacher.statut_modifie_par ? ', modifié par ' + teacher.statut_modifie_par : '') + '.'
+        : 'Aucun changement de statut enregistré.';
       document.getElementById('edit-teacher-discipline').value = teacher.discipline ? teacher.discipline.id : '';
       document.getElementById('edit-teacher-salaire').value = teacher.salaire_brut || '';
       document.getElementById('edit-teacher-couple').value = teacher.situation_matrimoniale || (teacher.est_en_couple ? 'marie' : 'celibataire');

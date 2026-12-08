@@ -80,6 +80,12 @@ class IaWorkspaceController extends Controller
                 'in:non_fonctionnaires,contractuel,vacataire',
             ],
 
+            // Situation (cartes Décédés / Abandons / Retraités du tableau de bord).
+            'statut' => [
+                'nullable',
+                'in:decede,abandon,retraite',
+            ],
+
             // Ancien filtre année académique.
             'academic_year_id' => [
                 'nullable',

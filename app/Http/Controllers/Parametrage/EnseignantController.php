@@ -308,7 +308,8 @@ class EnseignantController extends Controller
         } else {
             $request->merge(array_fill_keys(['salaire_brut', 'date_recrutement',
                 'annee_recrutement', 'diplome_id', 'categorie_id', 'date_fin_contrat'], null));
-            $request->merge(['statut' => 'en_activite', 'nombre_enfants' => 0, 'nombre_femmes' => 0,
+            // La situation (en activité, décédé, abandon, retraité…) s'applique aussi aux fonctionnaires.
+            $request->merge(['nombre_enfants' => 0, 'nombre_femmes' => 0,
                 'est_en_couple' => false, 'situation_matrimoniale' => null, 'nombre_parts_fiscales' => 1]);
         }
         if ($request->filled('situation_matrimoniale')) {
@@ -364,6 +365,7 @@ class EnseignantController extends Controller
             'corps_id' => [\Illuminate\Validation\Rule::requiredIf($fonctionnaire), 'nullable', 'integer', 'min:1'],
             'categorie_id' => ['nullable', 'integer', 'min:1'],
             'statut' => ['required', 'in:en_activite,retraite,suspension_provisoire,abandon,decede,integre,radie,cessation_paiement'],
+            'date_statut' => ['nullable', 'date', 'before_or_equal:today'],
             'est_actif' => ['required', 'boolean'],
             'syndicat' => ['nullable', 'array'],
             'syndicat.syndicat_id' => ['nullable', 'integer', 'min:1'],
@@ -372,6 +374,7 @@ class EnseignantController extends Controller
             'compte_bancaire.code_guichet.size' => 'Le code guichet doit comporter exactement 5 caractères.',
             'compte_bancaire.numero_compte.size' => 'Le numéro de compte doit comporter exactement 12 caractères.',
             'compte_bancaire.cle_rib.size' => 'La clé RIB doit comporter exactement 2 caractères.',
+            'date_statut.before_or_equal' => 'La date du changement de statut ne peut pas être dans le futur.',
             'compte_bancaire.required' => 'Les coordonnées bancaires (RIB complet de 24 caractères) sont obligatoires.',
             'date_naissance.before_or_equal' => 'L’enseignant doit avoir au moins 18 ans.',
             'date_naissance.date' => 'Veuillez saisir une date de naissance valide.',

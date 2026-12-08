@@ -26,6 +26,21 @@
                     </a>
                 @endforeach
             </div>
+            <div class="stats-grid ia-personnel-stats">
+                @foreach ([
+                    ['decedes', 'Décédés', 'fa-cross', 'red', 'decede', 'Situation : décès'],
+                    ['abandons', 'Abandons', 'fa-person-walking-arrow-right', 'yellow', 'abandon', 'Situation : abandon de poste'],
+                    ['retraites', 'Retraités', 'fa-person-cane', 'blue', 'retraite', 'Situation : retraite'],
+                ] as [$key, $label, $icon, $color, $situation, $note])
+                    <a class="stat-card ia-stat-link" href="{{ route('enseignants.index', ['statut' => $situation]) }}" aria-label="{{ 'Consulter : '.$label }}">
+                        <div><p class="stat-label">{{ $label }}</p>
+                            <p class="stat-value">{{ is_numeric(data_get($metrics, 'indicateurs.'.$key)) ? number_format(data_get($metrics, 'indicateurs.'.$key), 0, ',', ' ') : '—' }}</p>
+                            <p class="stat-note">{{ isset($metrics['indicateurs'][$key]) ? $note : 'Indicateur indisponible' }}</p>
+                        </div>
+                        <span class="stat-icon {{ $color }}"><i class="fa-solid {{ $icon }}" aria-hidden="true"></i></span>
+                    </a>
+                @endforeach
+            </div>
         @endif
 
         @if ($canConsultPayroll && (app(\App\Services\Organisation\InterfaceAccess::class)->allows('paie.sommes_percues.read') || ($canConsultSalaryMass && isset($metrics['indicateurs']['masse_salariale']))))
