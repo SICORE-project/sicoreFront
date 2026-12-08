@@ -447,7 +447,11 @@ class IaWorkspaceController extends Controller
         if ($slug === 'paie-etat-salaires' && $request->boolean('document')
             && ! empty($moduleData['rows']) && data_get($moduleData, 'period.id')) {
             try {
-                $this->api->post('ia/etat-salaires/genere', ['payroll_period_id' => data_get($moduleData, 'period.id')]);
+                $this->api->post('ia/etat-salaires/genere', array_filter([
+                    'payroll_period_id' => data_get($moduleData, 'period.id'),
+                    // Génération enregistrée pour le corps filtré (ou pour chaque corps validé).
+                    'statut_enseignant_id' => $request->input('statut_enseignant_id') ?: $request->input('statuts_enseignant_id'),
+                ]));
             } catch (ConnectionException) {
                 // Le document reste affiché ; seul le libellé du bouton ne sera pas mis à jour.
             }
@@ -856,7 +860,8 @@ class IaWorkspaceController extends Controller
     {
         return $this->relayJson(fn () => $this->api->post(
             'ia/edition/valider',
-            $request->only(['payroll_period_id']),
+            // Le corps (Contractuel ou Vacataire) est validé séparément.
+            $request->only(['payroll_period_id', 'statut_enseignant_id']),
             180
         ), 'Validation impossible.');
     }

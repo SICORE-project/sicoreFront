@@ -654,7 +654,7 @@
       <div class="edition-footer-actions" style="display: flex; align-items: center; justify-content: space-between; padding: 15px; background: #f8fafc; border-top: 1px solid #e2e8f0; margin-top: 10px;">
         <div style="display: flex; gap: 10px;">
           @if (data_get($moduleData, 'edition.can_validate') && data_get($moduleData, 'edition.status') !== 'validee')
-            <button type="button" class="btn-primary" data-edition-validate>Valider l’Édition</button>
+            <button type="button" class="btn-primary" data-edition-validate>Valider l’Édition des {{ mb_strtolower((string) data_get($moduleData, 'edition.corps_label')) }}</button>
           @endif
           <button type="button" class="btn-secondary" onclick="printPayrollEdition()">Imprimer</button>
           <button type="button" class="btn-secondary">Annuler</button>

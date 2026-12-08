@@ -126,7 +126,9 @@
       <a class="btn-secondary" href="{{ route('paie.etat-salaires') }}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Réinitialiser</a>
       @php
         // IA : l'état d'un mois validé se génère une fois, puis se consulte.
-        $statementConsult = (bool) data_get($moduleData, 'edition_months.p'.data_get($moduleData, 'period.id').'.statement_generated');
+        // Par corps (filtre « Corps ») : clé « p{période}|s{statut} » ; sans corps, les deux corps.
+        $statementKey = 'p'.data_get($moduleData, 'period.id').(request('statut_enseignant_id') ? '|s'.request('statut_enseignant_id') : '');
+        $statementConsult = (bool) data_get($moduleData, 'edition_months.'.$statementKey.'.statement_generated');
       @endphp
       <button class="btn-primary" type="submit" name="document" value="1" formtarget="_blank" data-statement-generate><i class="fa-solid {{ $statementConsult ? 'fa-eye' : 'fa-file-lines' }}" aria-hidden="true"></i> <span data-generate-label>{{ $statementConsult ? 'Consulter l’état' : 'Générer l’état' }}</span></button>
       @include('pages.paie.partials.generate-once', [
