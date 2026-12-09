@@ -16,6 +16,12 @@
     $storeUrl = route('paie.delegation-credits.ventilations.store', ['delegation' => $delegationId]);
     $updateUrlTemplate = route('paie.delegation-credits.ventilations.update', ['delegation' => $delegationId, 'ventilation' => '__ID__']);
     $total = (float) data_get($stats ?? [], 'montant_total', collect($records)->sum('montant'));
+    $totalEngage = data_get($stats ?? [], 'montant_engage');
+    $totalDisponible = data_get($stats ?? [], 'montant_disponible');
+    $formatMontant = static function ($value) {
+        if ($value === null || !is_numeric($value)) return '—';
+        return number_format((float) $value, 2, ',', ' ') . ' FCFA';
+    };
     $lookup = function ($items, $id) {
         foreach ($items as $item) {
             if ((string) data_get($item, 'id') === (string) $id) {
@@ -43,18 +49,34 @@
             <div class="dv-alert dv-error" role="alert"><strong>Veuillez vérifier le formulaire :</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
         @endif
 
-        <div class="stats-grid four">
+        <div class="stats-grid four dv-stats-grid">
             <article class="stat-card"><div><p class="stat-label">Référence</p><p class="stat-value dv-stat-text">{{ data_get($delegation, 'reference_lettre', '—') }}</p><p class="stat-note">Délégation de crédits</p></div><span class="stat-icon blue"><i class="fa-solid fa-file-lines"></i></span></article>
             <article class="stat-card"><div><p class="stat-label">Année académique</p><p class="stat-value dv-stat-text">{{ $annee }}</p><p class="stat-note">Héritée de la délégation</p></div><span class="stat-icon green"><i class="fa-solid fa-calendar"></i></span></article>
             <article class="stat-card"><div><p class="stat-label">Ventilations</p><p class="stat-value">{{ count($records) }}</p><p class="stat-note">Répartitions enregistrées</p></div><span class="stat-icon purple"><i class="fa-solid fa-layer-group"></i></span></article>
-            <article class="stat-card"><div><p class="stat-label">Montant ventilé</p><p class="stat-value">{{ number_format($total, 0, ',', ' ') }} <small>FCFA</small></p><p class="stat-note">Somme des ventilations</p></div><span class="stat-icon yellow"><i class="fa-solid fa-coins"></i></span></article>
+            <article class="stat-card"><div><p class="stat-label">Montant ventilé</p><p class="stat-value">{{ $formatMontant($total) }}</p><p class="stat-note">Somme des ventilations</p></div><span class="stat-icon yellow"><i class="fa-solid fa-coins"></i></span></article>
+            <article class="stat-card">
+                <div>
+                    <p class="stat-label">Montant engagé</p>
+                    <p class="stat-value dv-engagement">{{ $formatMontant($totalEngage) }}</p>
+                    <p class="stat-note">Engagements cumulés</p>
+                </div>
+                <span class="stat-icon yellow"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+            </article>
+            <article class="stat-card">
+                <div>
+                    <p class="stat-label">Crédit disponible</p>
+                    <p class="stat-value dv-disponible">{{ $formatMontant($totalDisponible) }}</p>
+                    <p class="stat-note">Solde restant à engager</p>
+                </div>
+                <span class="stat-icon green"><i class="fa-solid fa-wallet"></i></span>
+            </article>
         </div>
 
         <section class="dv-panel">
             <div class="dv-panel-heading"><h2>Liste des ventilations</h2><span>{{ count($records) }} résultat(s)</span></div>
             <div class="dv-table-scroll">
                 <table class="dv-table">
-                    <thead><tr><th>N° Carton</th><th>Corps d'enseignant</th><th>IA </th><th>Montant</th><th>Engagement</th><th>N° Autorisation</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>N° Carton</th><th>Corps d'enseignant</th><th>IA </th><th>Montant</th><th>Engagement</th><th>Disponible</th><th>N° Autorisation</th><th>Actions</th></tr></thead>
                     <tbody>
                         @forelse($records as $item)
                             <tr>
@@ -62,37 +84,28 @@
                                 <td>{{ $lookup($corps, data_get($item, 'corps_enseignant_id')) }}</td>
                                 <td>{{ $lookup($ias, data_get($item, 'ia_id')) }}</td>
 
-                                <td class="dv-amount">{{ number_format((float) data_get($item, 'montant', 0), 0, ',', ' ') }} FCFA</td>
-                                
-                               
-
-<td class="dv-amount">
-    @if(data_get($item, 'engagement') !== null)
-        {{ number_format(
-            (float) data_get($item, 'engagement'),
-            0,
-            ',',
-            ' '
-        ) }} FCFA
-    @else
-        —
-    @endif
-</td>
-<td>{{ data_get($item, 'numero_autorisation') ?: '—' }}</td>
+                                <td class="dv-amount">{{ $formatMontant(data_get($item, 'montant')) }}</td>
+                                <td class="dv-amount dv-engagement">{{ $formatMontant(data_get($item, 'engagement')) }}</td>
+                                <td class="dv-amount dv-disponible">{{ $formatMontant(data_get($item, 'montant_disponible')) }}</td>
+                                <td>{{ data_get($item, 'numero_autorisation') ?: '—' }}</td>
 
 <td><div class="dv-actions">
                                     <button type="button" class="icon-action" data-dv-view="{{ data_get($item, 'id') }}" title="Consulter" aria-label="Consulter"><i class="fa-solid fa-eye"></i></button>
                                     @if($canWrite)
                                         <button type="button" class="icon-action" data-dv-edit="{{ data_get($item, 'id') }}" title="Modifier" aria-label="Modifier"><i class="fa-solid fa-pen"></i></button>
-                                        <form action="{{ route('paie.delegation-credits.ventilations.destroy', ['delegation' => $delegationId, 'ventilation' => data_get($item, 'id')]) }}" method="POST" class="dv-delete-form">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" class="icon-action icon-action-danger" title="Supprimer" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
-                                        </form>
+                                        @if(data_get($item, 'est_engage', false))
+                                            <button type="button" class="icon-action dv-locked" title="Ventilation engagée : suppression impossible" aria-label="Suppression impossible" disabled><i class="fa-solid fa-lock"></i></button>
+                                        @else
+                                            <form action="{{ route('paie.delegation-credits.ventilations.destroy', ['delegation' => $delegationId, 'ventilation' => data_get($item, 'id')]) }}" method="POST" class="dv-delete-form">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="icon-action icon-action-danger" title="Supprimer" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                                            </form>
+                                        @endif
                                     @endif
                                 </div></td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="dv-empty"><x-table-empty-state>Aucune ventilation enregistrée pour cette délégation.</x-table-empty-state></td></tr>
+                            <tr><td colspan="8" class="dv-empty"><x-table-empty-state>Aucune ventilation enregistrée pour cette délégation.</x-table-empty-state></td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -112,7 +125,7 @@
                 <div class="form-group"><label for="dv-type">Type de ventilation *</label><select class="form-control" id="dv-type" name="type_ventilation" required><option value="">Sélectionner</option><option value="salaire">Salaire</option><option value="prime_scolaire">Prime scolaire</option></select></div>
                 <div class="form-group"><label for="dv-corps">Corps d'enseignant *</label><select class="form-control" id="dv-corps" name="corps_enseignant_id" required><option value="">Sélectionner</option>@foreach($corps as $item)<option value="{{ data_get($item, 'id') }}">{{ data_get($item, 'libelle') }}</option>@endforeach</select></div>
                 <div class="form-group"><label for="dv-ia">IA *</label><select class="form-control" id="dv-ia" name="ia_id" required><option value="">Sélectionner</option>@foreach($ias as $item)<option value="{{ data_get($item, 'id') }}">{{ data_get($item, 'libelle') }}</option>@endforeach</select></div>
-                <div class="form-group"><label for="dv-ief">IEF *</label><select class="form-control" id="dv-ief" name="ief_id"><option value="">Toutes les IEF / Niveau IA uniquement</option>@foreach($iefs as $item)<option value="{{ data_get($item, 'id') }}" data-ia="{{ data_get($item, 'ia_id') }}">{{ data_get($item, 'libelle') }}</option>@endforeach</select></div>
+                <div class="form-group"><label for="dv-ief">IEF (facultative)</label><select class="form-control" id="dv-ief" name="ief_id"><option value="">Toutes les IEF / Niveau IA uniquement</option>@foreach($iefs as $item)<option value="{{ data_get($item, 'id') }}" data-ia="{{ data_get($item, 'ia_id') }}">{{ data_get($item, 'libelle') }}</option>@endforeach</select></div>
                 <div class="form-group dv-full"><label for="dv-centre">Centre d'exécution *</label><div class="dv-code-pair"><select class="form-control" id="dv-centre" name="centre_execution" required><option value="">Sélectionner un code</option>@foreach($centresExecution as $item)<option value="{{ data_get($item, 'code') }}" data-libelle="{{ data_get($item, 'libelle') }}" data-ia-code="{{ data_get($item, 'ia_code') }}">{{ data_get($item, 'code') }}</option>@endforeach</select><input class="form-control" id="dv-centre-libelle" placeholder="Libellé automatique" readonly aria-label="Libellé Centre d'exécution" /></div></div>
                 <div class="form-group dv-full"><label for="dv-budget">Budget *</label><div class="dv-code-pair"><select class="form-control" id="dv-budget" name="budget" required><option value="">Sélectionner un code</option>@foreach($budgets as $item)<option value="{{ data_get($item, 'code') }}" data-libelle="{{ data_get($item, 'libelle') }}">{{ data_get($item, 'code') }}</option>@endforeach</select><input class="form-control" id="dv-budget-libelle" placeholder="Libellé automatique" readonly aria-label="Libellé Budget" /></div></div>
                 <div class="form-group dv-full"><label for="dv-activite">Activité *</label><div class="dv-code-pair"><select class="form-control" id="dv-activite" name="activite" required><option value="">Sélectionner un code</option>@foreach($activites as $item)<option value="{{ data_get($item, 'code') }}" data-libelle="{{ data_get($item, 'libelle') }}">{{ data_get($item, 'code') }}</option>@endforeach</select><input class="form-control" id="dv-activite-libelle" placeholder="Libellé automatique" readonly aria-label="Libellé Activité" /></div></div>
@@ -139,6 +152,15 @@
 .dv-alert{padding:12px 16px;border-radius:8px;margin-bottom:16px}.dv-success{background:#ecfdf5;color:#065f46}.dv-error{background:#fef2f2;color:#991b1b}.dv-alert ul{margin:6px 0 0;padding-left:22px}
 .dv-modal-dialog{width:min(760px,calc(100vw - 28px));max-height:90vh;overflow-y:auto;padding:24px}.dv-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.dv-form-grid .dv-full{grid-column:1/-1}.dv-modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px}.dv-form-grid .form-control{width:100%}.dv-form-grid label{display:block;margin-bottom:6px}.dv-page .btn-secondary,.dv-page .btn-primary{text-decoration:none}.dv-code-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}.dv-code-pair input[readonly]{background:#f1f5f9;color:#334155}
 @media(max-width:760px){.dv-code-pair{grid-template-columns:1fr}.dv-form-grid{grid-template-columns:1fr}.dv-form-grid .dv-full{grid-column:auto}.dv-modal-dialog{padding:18px}}
+/* Styles propres à la page des ventilations */
+.dv-page .dv-stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dv-page .dv-stats-grid .stat-value{overflow-wrap:anywhere}
+.dv-page .dv-engagement{color:#b45309}
+.dv-page .dv-disponible{color:#15803d}
+.dv-page .dv-table{min-width:1200px}
+.dv-page .dv-locked{color:#94a3b8;opacity:.65;cursor:not-allowed}
+@media(max-width:1100px){.dv-page .dv-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dv-page .dv-stats-grid{grid-template-columns:1fr}}
 </style>
 @endpush
 
