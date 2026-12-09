@@ -8,13 +8,14 @@
   ), fn ($value) => $value !== null && $value !== ''));
 @endphp
 
+{{--
+  Écran de préparation IA (sélection des agents, références, signataires). L'impression
+  utilise le document commun (salary-statement-document, $iaMode) inclus juste après :
+  seuls les agents cochés y figurent, avec totaux et montant en lettres recalculés.
+--}}
 <section class="salary-ia-statement" data-salary-ia aria-labelledby="salaryIaTitle">
-  <header class="salary-ia-print-header">
+  <header class="salary-ia-screen-header">
     <h3 id="salaryIaTitle">{{ $statement['heading'] ?? 'État des salaires' }}</h3>
-    <p class="salary-ia-print-meta">
-      <span>N° Carton : <strong data-salary-ia-print="carton">—</strong></span>
-      <span>N° Bon d'engagement : <strong data-salary-ia-print="bon">—</strong></span>
-    </p>
   </header>
 
   <div class="salary-ia-toolbar">
@@ -41,6 +42,7 @@
         @forelse ($statementRows as $row)
           <tr data-salary-ia-row data-reference="{{ $row['reference'] ?? '' }}" data-net="{{ (float) ($row['net'] ?? 0) }}">
             <td class="salary-ia-check">
+              
               {{-- Comme FINPRONET : toutes les lignes sont cochées à l'ouverture. --}}
               <input type="checkbox" checked aria-label="Inclure {{ $row['first_name'] ?? '' }} {{ $row['last_name'] ?? '' }}" data-salary-ia-box>
             </td>
@@ -69,24 +71,6 @@
     </table>
   </div>
 
-  <footer class="salary-statement-footer salary-ia-footer">
-    <div>
-      @if (! empty($statement['service_done']))
-        <strong>Certification du service fait</strong><span>Les éléments portés sur le présent état correspondent aux bulletins calculés pour la période.</span>
-      @else
-        <strong>État édité sans mention de service fait</strong><span>Option d’impression sélectionnée par l’utilisateur.</span>
-      @endif
-    </div>
-    <div class="salary-statement-signatory" data-salary-ia-visa>
-      <span>Ordonnateur de crédit</span>
-      <strong data-salary-ia-print="ordonnateur">L’Inspecteur d’Académie (IA)</strong>
-    </div>
-    <div class="salary-statement-signatory">
-      <span>Visa et signature</span>
-      <strong data-salary-ia-print="signataire">L’Inspecteur d’Académie (IA)</strong>
-    </div>
-  </footer>
-
   <div class="salary-ia-actions">
     <div class="salary-ia-choices">
       <div class="salary-statement-ordonnateur" role="radiogroup" aria-labelledby="salaryIaSignataireLabel">
@@ -109,10 +93,21 @@
       </label>
     </div>
 
+    {{--
+      N° Carton : N° d'autorisation des ventilations « salaire » de l'IA (niveau IA ou ses IEF),
+      de l'année académique et du statut de l'état (cf. EtatSalaireCartons).
+      N° Bon d'engagement : saisie libre.
+    --}}
+    @php $cartons = collect($statement['cartons'] ?? []); @endphp
     <div class="salary-ia-fields">
-      <div class="form-group">
+      <div class="form-group salary-ia-carton">
         <label for="salaryIaCarton">N° Carton</label>
-        <input class="form-control" id="salaryIaCarton" type="text" maxlength="50" autocomplete="off" data-salary-ia-input="carton">
+        <select class="form-control" id="salaryIaCarton" data-salary-ia-input="carton">
+          <option value="">{{ $cartons->isEmpty() ? 'Aucune ventilation pour cette période' : 'Choisir un N° d’autorisation' }}</option>
+          @foreach ($cartons as $carton)
+            <option value="{{ $carton['numero'] }}">{{ $carton['label'] }}</option>
+          @endforeach
+        </select>
       </div>
       <div class="form-group">
         <label for="salaryIaBon">N° Bon d'engagement</label>
@@ -137,8 +132,9 @@
       const root = document.querySelector('[data-salary-ia]');
       if (!root) return;
 
-      // Active la mise en page d'impression IA, y compris pour Ctrl+P.
+      // À l'impression (y compris Ctrl+P) : le document commun remplace la liste à cocher.
       document.body.classList.add('salary-ia-printing');
+      const statementDoc = document.querySelector('[data-salary-statement="ia"]');
 
       const rows = Array.from(root.querySelectorAll('[data-salary-ia-row]'));
       const totalOutput = root.querySelector('[data-salary-ia-total]');
@@ -156,14 +152,17 @@
       const recalc = () => {
         let total = 0;
         let count = 0;
+        const kept = new Set();
         rows.forEach((row) => {
           const checked = row.querySelector('[data-salary-ia-box]').checked;
           row.classList.toggle('is-selected', checked);
           if (checked) {
             total += Number(row.dataset.net) || 0;
             count += 1;
+            kept.add(row.dataset.reference);
           }
         });
+        if (statementDoc && window.SalaryStatement) window.SalaryStatement.refresh(statementDoc, kept);
         const formatted = money.format(total);
         if (totalOutput) totalOutput.textContent = formatted;
         if (totalCell) totalCell.textContent = formatted;
@@ -197,22 +196,30 @@
         sica.href = url.toString();
       });
 
-      // Champs et choix reportés sur le pied de l'état (non enregistrés).
+      // Champs et choix reportés sur le document imprimé (non enregistrés).
       root.querySelectorAll('[data-salary-ia-input]').forEach((input) => {
-        const target = root.querySelector('[data-salary-ia-print="' + input.dataset.salaryIaInput + '"]');
-        input.addEventListener('input', () => { target.textContent = input.value.trim() || '—'; });
+        const key = input.dataset.salaryIaInput;
+        input.addEventListener('input', () => {
+          const value = input.value.trim();
+          statementDoc?.querySelectorAll('[data-statement-ref="' + key + '"]').forEach((el) => { el.textContent = value; });
+          statementDoc?.querySelectorAll('[data-statement-ref-line="' + key + '"]').forEach((el) => { el.hidden = value === ''; });
+        });
       });
       const bindRadio = (selector, key) => {
         root.querySelectorAll(selector).forEach((radio) => {
           radio.addEventListener('change', () => {
-            if (radio.checked) root.querySelector('[data-salary-ia-print="' + key + '"]').textContent = titles[radio.value];
+            if (!radio.checked) return;
+            statementDoc?.querySelectorAll('[data-statement-sign="' + key + '"]')
+              .forEach((el) => { el.textContent = titles[radio.value]; });
           });
         });
       };
       bindRadio('[data-salary-ia-signataire]', 'signataire');
       bindRadio('[data-salary-ia-ordonnateur]', 'ordonnateur');
+      // Masque le visa de l'ordonnateur sans décaler les autres signatures.
       root.querySelector('[data-salary-ia-hide-visa]')?.addEventListener('change', (event) => {
-        root.querySelector('[data-salary-ia-visa]').hidden = event.target.checked;
+        statementDoc?.querySelectorAll('[data-statement-visa]')
+          .forEach((el) => el.classList.toggle('is-masked', event.target.checked));
       });
 
       printButton?.addEventListener('click', () => {
