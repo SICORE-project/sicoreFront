@@ -83,7 +83,7 @@ class IaWorkspaceController extends Controller
             // Situation (cartes Décédés / Abandons / Retraités du tableau de bord).
             'statut' => [
                 'nullable',
-                'in:decede,abandon,retraite',
+                'in:decede,abandon,retraite,integre',
             ],
 
             // Ancien filtre année académique.
@@ -291,7 +291,9 @@ class IaWorkspaceController extends Controller
      */
     public function submitTeacher(Request $request)
     {
-        $this->filters($request);
+        // Pas de $this->filters() ici : ce sont les règles des filtres de liste
+        // (ex. statut ∈ decede|abandon|retraite) et elles rejetaient le
+        // formulaire (statut « en_activite »). La validation est faite par l'API.
         $pieces = \App\Support\TeacherDocuments::validate($request);
 
         try {
@@ -837,7 +839,7 @@ class IaWorkspaceController extends Controller
 
         $payload = [];
         foreach (['situation_matrimoniale', 'nombre_enfants', 'nombre_femmes', 'date_prise_service', 'date_recrutement',
-            'date_fin_contrat', 'ief_id', 'lieu_service_id', 'diplome_id', 'categorie_id'] as $key) {
+            'date_fin_contrat', 'ief_id', 'lieu_service_id', 'diplome_id', 'categorie_id', 'statut', 'date_statut'] as $key) {
             if (! $same($key)) $payload[$key] = ($input[$key] ?? '') === '' ? null : $input[$key];
         }
         if ($request->boolean('conjoint_travaille') !== (bool) ($current['conjoint_travaille'] ?? false)) {

@@ -42,7 +42,7 @@
             @empty<span class="text-muted">Aucune</span>@endforelse</td>
           <td><div class="actions-group"><button class="btn-secondary" type="button" data-modal-open="teacher-view-modal" data-view-teacher='@json($submission["payload"])'>Consulter</button>
           @if($reviewing && $submission['status'] === 'pending')
-            <form method="POST" action="{{ route('enseignants.submissions.approve', $submission['id']) }}" onsubmit="return confirm('Valider ce dossier et ajouter cet enseignant à la liste ?');">@csrf<button class="btn-primary" type="submit">Valider</button></form>
+            <button class="btn-primary" type="button" data-modal-open="approve-submission-modal" data-approve-action="{{ route('enseignants.submissions.approve', $submission['id']) }}" data-approve-name="{{ trim(data_get($submission, 'payload.prenom').' '.data_get($submission, 'payload.nom')) }}" data-approve-matricule="{{ $submission['matricule'] }}">Valider</button>
           @endif</div></td>
         </tr>
       @empty<tr><td colspan="6">Aucun dossier {{ $reviewing ? 'à valider' : 'soumis' }}.</td></tr>@endforelse</tbody>
@@ -60,6 +60,19 @@
   @include('pages.enseignants.partials.profile')
   <div class="form-actions"><button class="btn-secondary" type="button" data-modal-close>Fermer</button></div>
 </x-module-indemnite>
+@if($reviewing)
+<x-module-indemnite type="modal" id="approve-submission-modal" title="Valider le dossier">
+  <form method="POST" action="" id="approve-submission-form">
+    @csrf
+    <p class="approve-submission-text">Valider le dossier de <strong data-approve-name></strong> (matricule <strong data-approve-matricule></strong>) et ajouter cet enseignant à la liste ?</p>
+    <p class="text-muted">Les pièces justificatives du dossier seront rattachées à l’enseignant.</p>
+    <div class="form-actions">
+      <button class="btn-secondary" type="button" data-modal-close>Annuler</button>
+      <button class="btn-primary" type="submit"><i class="fa-solid fa-check" aria-hidden="true"></i> Valider</button>
+    </div>
+  </form>
+</x-module-indemnite>
+@endif
 @endsection
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/teacher-profile.css') }}?v={{ filemtime(public_path('assets/css/teacher-profile.css')) }}">
@@ -67,4 +80,21 @@
 @endpush
 @push('scripts')
 <script src="{{ asset('assets/js/teacher-profile.js') }}?v={{ filemtime(public_path('assets/js/teacher-profile.js')) }}"></script>
+<script>
+document.addEventListener('click', function (event) {
+  var button = event.target.closest('[data-approve-action]');
+  var form = document.getElementById('approve-submission-form');
+  if (!button || !form) { return; }
+  form.action = button.dataset.approveAction;
+  form.querySelector('[data-approve-name]').textContent = button.dataset.approveName || 'cet enseignant';
+  form.querySelector('[data-approve-matricule]').textContent = button.dataset.approveMatricule || '—';
+});
+document.addEventListener('submit', function (event) {
+  if (event.target.id !== 'approve-submission-form') { return; }
+  if (!event.target.getAttribute('action')) { event.preventDefault(); return; }
+  var submit = event.target.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  submit.textContent = 'Validation…';
+});
+</script>
 @endpush

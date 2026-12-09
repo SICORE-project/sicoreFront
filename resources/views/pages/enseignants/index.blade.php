@@ -251,11 +251,12 @@
           <option value="en_activite" @selected(old('statut', 'en_activite') === 'en_activite')>En activité</option>
           <option value="abandon" @selected(old('statut') === 'abandon')>Abandon</option>
           <option value="retraite" @selected(old('statut') === 'retraite')>Retraité</option>
+          <option value="integre" @selected(old('statut') === 'integre')>Intégré (mis en solde)</option>
           <option value="decede" @selected(old('statut') === 'decede')>Décédé</option>
           <option value="suspension_provisoire" @selected(old('statut') === 'suspension_provisoire')>Suspension provisoire</option>
           <option value="cessation_paiement" @selected(old('statut') === 'cessation_paiement')>Cessation de paiement</option>
         </select>
-        <small class="text-muted">Décédé, abandon ou retraité : l’enseignant est automatiquement désactivé.</small>
+        <small class="text-muted">Décédé, abandon, retraité ou intégré (mis en solde) : l’enseignant est automatiquement désactivé.</small>
       </div>
       <div class="form-group">
         <label for="teacher-date-statut">Date du statut</label>
@@ -325,6 +326,7 @@
 <x-module-indemnite type="modal" id="teacher-view-modal" title="Détails de l’enseignant">
   @include('pages.enseignants.partials.profile')
   @include('pages.enseignants.partials.documents', ['prefix' => 'teacher-view', 'readonly' => true])
+  @include('pages.enseignants.partials.status-history')
   <div class="form-actions"><button class="btn-secondary" type="button" data-modal-close>Fermer</button></div>
 </x-module-indemnite>
 
@@ -361,7 +363,7 @@
         <div class="form-group"><label for="edit-teacher-ia">Inspection académique (IA) <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-ia" name="ia_id" required data-edit-teacher-ia data-iefs-url="{{ route('enseignants.iefs') }}"><option value="">Sélectionner une IA</option>@foreach ($academies as $academy)<option value="{{ data_get($academy, 'id') }}">{{ data_get($academy, 'libelle', data_get($academy, 'nom', 'IA')) }}</option>@endforeach</select>@if ($drhAccess->allowsRoute('enseignants.referentiels.store'))<button class="icon-action" type="button" data-referentiel-open="ia" data-referentiel-target="edit-teacher-ia" title="Ajouter une IA" aria-label="Ajouter une IA"><i class="fa-solid fa-plus"></i></button>@endif</div></div>
         <div class="form-group"><label for="edit-teacher-ief">Inspection de l’Éducation et de la Formation (IEF) <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-ief" name="ief_id" required disabled data-edit-teacher-ief><option value="">Sélectionner d’abord une IA</option></select>@if ($drhAccess->allowsRoute('enseignants.referentiels.store'))<button class="icon-action" type="button" data-referentiel-open="ief" data-referentiel-target="edit-teacher-ief" title="Ajouter un IEF" aria-label="Ajouter un IEF"><i class="fa-solid fa-plus"></i></button>@endif</div></div>
         <div class="form-group"><label for="edit-teacher-date-recrutement">Date de recrutement</label><input class="form-control" id="edit-teacher-date-recrutement" name="date_recrutement" type="date"></div>
-        <div class="form-group"><label for="edit-teacher-statut">Statut <span class="required">*</span></label><select class="form-control" id="edit-teacher-statut" name="statut" required><option value="en_activite">En activité</option><option value="abandon">Abandon</option><option value="retraite">Retraité</option><option value="decede">Décédé</option><option value="suspension_provisoire">Suspension provisoire</option><option value="cessation_paiement">Cessation de paiement</option></select></div>
+        <div class="form-group"><label for="edit-teacher-statut">Statut <span class="required">*</span></label><select class="form-control" id="edit-teacher-statut" name="statut" required><option value="en_activite">En activité</option><option value="abandon">Abandon</option><option value="retraite">Retraité</option><option value="integre">Intégré (mis en solde)</option><option value="decede">Décédé</option><option value="suspension_provisoire">Suspension provisoire</option><option value="cessation_paiement">Cessation de paiement</option></select></div>
         <div class="form-group"><label for="edit-teacher-date-statut">Date du changement de statut</label><input class="form-control" id="edit-teacher-date-statut" name="date_statut" type="date" max="{{ now()->toDateString() }}"><small class="text-muted" id="edit-teacher-statut-trace" aria-live="polite"></small></div>
         <div class="form-group"><label for="edit-teacher-statut-enseignant">Statut <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-statut-enseignant" name="statut_enseignant_id" required><option value="">Sélectionner un statut</option>@foreach ($statutOptions ?? [] as $option)<option value="{{ data_get($option, 'id') }}" data-corps-code="{{ data_get($option, 'code') }}" data-fonctionnaire="{{ $isFonctionnaireStatus($option) ? '1' : '0' }}" @selected((string) old('statut_enseignant_id') === (string) data_get($option, 'id'))>{{ data_get($option, 'libelle') }}</option>@endforeach</select><button class="icon-action" type="button" data-referentiel-open="statut_enseignant" data-referentiel-target="edit-teacher-statut-enseignant" title="Ajouter un statut"><i class="fa-solid fa-plus" aria-hidden="true"></i></button></div></div>
 <div class="form-group" data-teacher-corps-field><label for="edit-teacher-corps">Corps <span class="required">*</span></label><div class="teacher-select-create"><select class="form-control" id="edit-teacher-corps" name="corps_id" required><option value="">Sélectionner un corps</option>@foreach ($corpsOptions as $corps)<option value="{{ data_get($corps, 'id') }}" data-corps-code="{{ data_get($corps, 'code') }}">{{ data_get($corps, 'libelle', 'Corps') }}</option>@endforeach</select><button class="icon-action" type="button" data-referentiel-open="corps" data-referentiel-target="edit-teacher-corps" title="Ajouter un corps" aria-label="Ajouter un corps"><i class="fa-solid fa-plus"></i></button></div></div>
@@ -511,6 +513,7 @@
 <script src="{{ asset('assets/js/teacher-field-rules.js') }}?v={{ filemtime(public_path('assets/js/teacher-field-rules.js')) }}"></script>
 <script src="{{ asset('assets/js/teacher-status-fields.js') }}?v={{ filemtime(public_path('assets/js/teacher-status-fields.js')) }}"></script>
 <script src="{{ asset('assets/js/teacher-documents.js') }}?v={{ filemtime(public_path('assets/js/teacher-documents.js')) }}"></script>
+<script src="{{ asset('assets/js/teacher-status-history.js') }}?v={{ filemtime(public_path('assets/js/teacher-status-history.js')) }}"></script>
   {{-- Gestion de la dépendance IA → IEF sur cette page. --}}
 <script src="{{ asset('assets/js/charts.js') }}" defer></script>
 <div id="teacher-page-config" hidden
@@ -1474,6 +1477,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var teacher = JSON.parse(button.dataset.viewTeacher);
       if (block && window.teacherDocuments && editForm) {
         window.teacherDocuments.load(block, editForm.dataset.documentsTemplate.replace('__id__', teacher.id));
+      }
+      var history = document.querySelector('#teacher-view-modal [data-teacher-status-history]');
+      if (history && window.teacherStatusHistory) {
+        window.teacherStatusHistory.load(history, history.dataset.template.replace('__id__', teacher.id));
       }
     });
   });

@@ -36,6 +36,7 @@
         <div id="teacher-view-modal" class="teacher-show-body">
           @include('pages.enseignants.partials.profile')
           @include('pages.enseignants.partials.documents', ['prefix' => 'ia-teacher-show', 'readonly' => true, 'listUrl' => route('enseignants.documents.index', $record['id'])])
+          @include('pages.enseignants.partials.status-history', ['listUrl' => route('enseignants.statuts.index', $record['id'])])
         </div>
       </section>
       <script type="application/json" id="teacher-profile-record">@json($record)</script>
@@ -53,4 +54,5 @@
 @push('scripts')
 <script src="{{ asset('assets/js/teacher-profile.js') }}?v={{ filemtime(public_path('assets/js/teacher-profile.js')) }}"></script>
 <script src="{{ asset('assets/js/teacher-documents.js') }}?v={{ filemtime(public_path('assets/js/teacher-documents.js')) }}"></script>
+<script src="{{ asset('assets/js/teacher-status-history.js') }}?v={{ filemtime(public_path('assets/js/teacher-status-history.js')) }}"></script>
 @endpush

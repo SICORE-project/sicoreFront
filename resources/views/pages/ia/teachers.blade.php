@@ -51,7 +51,7 @@
 
         @php
             $engagementLabels = ['non_fonctionnaires' => 'Contractuels et vacataires', 'contractuel' => 'Contractuels', 'vacataire' => 'Vacataires'];
-            $situationLabels = ['decede' => 'Décédés', 'abandon' => 'Abandons', 'retraite' => 'Retraités'];
+            $situationLabels = ['decede' => 'Décédés', 'abandon' => 'Abandons', 'retraite' => 'Retraités', 'integre' => 'Intégrés (mis en solde)'];
         @endphp
         <form class="filter-panel teacher-filters" method="GET" action="{{ route('enseignants.index') }}">
             @if (isset($engagementLabels[$filters['engagement'] ?? '']))

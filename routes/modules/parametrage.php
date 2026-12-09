@@ -52,6 +52,8 @@ Route::middleware(['sicore.auth', 'sicore.module:parametrage.ia.read,parametrage
         Route::get('/enseignants/{enseignant}/modifier', [EnseignantController::class, 'edit'])->whereNumber('enseignant')->name('enseignants.edit');
         Route::put('/enseignants/{enseignant}', [EnseignantController::class, 'update'])->whereNumber('enseignant')->name('enseignants.update');
         Route::delete('/enseignants/{enseignant}', [EnseignantController::class, 'destroy'])->whereNumber('enseignant')->name('enseignants.destroy');
+        // Historique des statuts (en activité, intégré / mis en solde, décédé…).
+        Route::get('/enseignants/{enseignant}/statuts', [\App\Http\Controllers\Parametrage\TeacherStatusHistoryController::class, 'index'])->whereNumber('enseignant')->name('enseignants.statuts.index');
         // Pièces justificatives (enrôlement, mise à jour, dossiers soumis par une IA).
         Route::get('/enseignants/{enseignant}/documents', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'index'])->whereNumber('enseignant')->name('enseignants.documents.index');
         Route::get('/enseignants/{enseignant}/documents/{document}', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'download'])->whereNumber(['enseignant', 'document'])->name('enseignants.documents.download');
