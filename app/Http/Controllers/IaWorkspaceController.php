@@ -876,6 +876,7 @@ class IaWorkspaceController extends Controller
             return back()->withInput()->withErrors($errors)->with('error', $response->json('message', 'Enregistrement impossible.'));
         }
 
+        \App\Services\Parametrage\RetirementAlertService::forget();
         $redirect = redirect()->route('ia.teachers.show', $id)->with('success', $response->json('message'));
         $upload = $documents->upload('ia/enseignants/'.$id, $pieces);
         if (! $upload['success']) {

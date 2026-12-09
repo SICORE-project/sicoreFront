@@ -424,6 +424,8 @@ class EnseignantController extends Controller
 
     private function redirect(array $result): RedirectResponse
     {
+        // Statut ou date de naissance peut-être modifiés : le bandeau « retraite » est recalculé.
+        \App\Services\Parametrage\RetirementAlertService::forget();
         $redirect = redirect()->route('enseignants.index');
         return $result['success']
             ? $redirect->with('success', $result['message'])->with('warning', $result['warning'] ?? null)

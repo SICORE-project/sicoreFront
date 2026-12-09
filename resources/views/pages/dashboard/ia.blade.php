@@ -32,8 +32,9 @@
                     ['abandons', 'Abandons', 'fa-person-walking-arrow-right', 'yellow', 'abandon', 'Situation : abandon de poste'],
                     ['retraites', 'Retraités', 'fa-person-cane', 'blue', 'retraite', 'Situation : retraite'],
                     ['integres', 'Intégrés', 'fa-user-tie', 'green', 'integre', 'Mis en solde (devenus fonctionnaires)'],
+                    ['retraites_proches', 'Départs à la retraite', 'fa-hourglass-half', 'red', null, '60 ans d’ici un mois, à déclarer'],
                 ] as [$key, $label, $icon, $color, $situation, $note])
-                    <a class="stat-card ia-stat-link" href="{{ route('enseignants.index', ['statut' => $situation]) }}" aria-label="{{ 'Consulter : '.$label }}">
+                    <a class="stat-card ia-stat-link" href="{{ $situation ? route('enseignants.index', ['statut' => $situation]) : route('enseignants.retraites') }}" aria-label="{{ 'Consulter : '.$label }}">
                         <div><p class="stat-label">{{ $label }}</p>
                             <p class="stat-value">{{ is_numeric(data_get($metrics, 'indicateurs.'.$key)) ? number_format(data_get($metrics, 'indicateurs.'.$key), 0, ',', ' ') : '—' }}</p>
                             <p class="stat-note">{{ isset($metrics['indicateurs'][$key]) ? $note : 'Indicateur indisponible' }}</p>
@@ -126,7 +127,7 @@
 @push('styles')
 <style>
     .ia-dashboard .ia-personnel-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .ia-dashboard .ia-situation-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ia-dashboard .ia-situation-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     @media (max-width: 1100px) { .ia-dashboard .ia-situation-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .ia-dashboard .ia-stat-link { color: inherit; text-decoration: none; transition: box-shadow .15s, border-color .15s; }
     .ia-dashboard .ia-stat-link:hover { border-color: #176637; box-shadow: 0 6px 20px #17663720; }

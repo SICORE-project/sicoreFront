@@ -132,7 +132,7 @@
             <tbody>
               @forelse ($items as $teacher)
               <tr>
-                <td><span class="teacher-list-name">{{ trim(data_get($teacher, 'prenom', '').' '.data_get($teacher, 'nom', '')) ?: '—' }} @if(data_get($teacher, 'is_online')) @include('components.online-indicator') @endif</span></td>
+                <td><span class="teacher-list-name">{{ trim(data_get($teacher, 'prenom', '').' '.data_get($teacher, 'nom', '')) ?: '—' }} @if(data_get($teacher, 'is_online')) @include('components.online-indicator') @endif</span>@include('pages.enseignants.partials.retirement-badge')</td>
                 <td><span class="teacher-list-matricule">{{ data_get($teacher, 'matricule') ?: '—' }}</span></td>
                 <!-- <td>{{ data_get($teacher, 'corps.libelle') ?: '—' }}</td> -->
                 <td>{{ data_get($teacher, 'statut_enseignant.libelle') ?: 'Non renseigné' }}</td>

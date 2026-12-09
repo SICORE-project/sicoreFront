@@ -38,6 +38,9 @@ Route::middleware(['sicore.auth', 'sicore.module:parametrage.ia.read,parametrage
         */
 
         Route::get('/enseignants', [EnseignantController::class, 'index'])->name('enseignants.index');
+        // Alertes de départ à la retraite (60 ans) et déclaration de la retraite.
+        Route::get('/enseignants/departs-retraite', [\App\Http\Controllers\Parametrage\TeacherRetirementController::class, 'index'])->name('enseignants.retraites');
+        Route::post('/enseignants/{enseignant}/retraite', [\App\Http\Controllers\Parametrage\TeacherRetirementController::class, 'declare'])->whereNumber('enseignant')->name('enseignants.retraites.declare');
         Route::get('/enseignants/soumissions', [EnseignantController::class, 'submissions'])->name('enseignants.submissions');
         Route::post('/enseignants/soumissions/{id}/valider', [EnseignantController::class, 'approveSubmission'])->whereNumber('id')->name('enseignants.submissions.approve');
         Route::get('/enseignants/import/modele', [\App\Http\Controllers\Parametrage\TeacherImportController::class, 'template'])->name('enseignants.import.template');

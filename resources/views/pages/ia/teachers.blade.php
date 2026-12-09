@@ -91,7 +91,7 @@
                     @forelse (($data['data'] ?? []) as $teacher)
                         @php $teacherName = trim(($teacher['prenom'] ?? '').' '.($teacher['nom'] ?? '')); @endphp
                         <tr>
-                            <td><span class="teacher-list-name">{{ $teacherName ?: '—' }}</span></td>
+                            <td><span class="teacher-list-name">{{ $teacherName ?: '—' }}</span>@include('pages.enseignants.partials.retirement-badge')</td>
                             <td>{{ $teacher['matricule'] ?: '—' }}</td>
                             <td>{{ ucfirst(str_replace('_', ' ', (string) ($teacher['type_engagement'] ?? ''))) ?: '—' }}</td>
                             <td>{{ ucfirst(str_replace('_', ' ', (string) ($teacher['statut'] ?? ''))) ?: '—' }}</td>

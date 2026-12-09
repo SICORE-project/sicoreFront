@@ -29,7 +29,9 @@ class IaWorkspaceTest extends TestCase
             ->assertDontSee('name="ia_id"', false)->assertDontSee('Paramétrage')->assertDontSee('Gestion utilisateur')
             ->assertSee(route('enseignants.import.store'), false)
             ->assertSee('Importer et soumettre à la DAGE');
-        Http::assertSentCount(2);
+        // Liste, référentiels et alertes retraite (bandeau) : uniquement des routes de l'IA.
+        Http::assertSentCount(3);
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/ia/enseignants/alertes-retraite'));
         Http::assertSent(fn ($r) => str_contains($r->url(), '/ia/enseignants') && $r['ia_id'] == 1);
     }
 
@@ -159,6 +161,6 @@ class IaWorkspaceTest extends TestCase
             ->assertSee('name="engagement" value="vacataire"', false);
         // 5 cartes : les fonctionnaires ne sont pas gérés par l'application.
         $this->assertSame(5, substr_count($response->getContent(), '<article class="stat-card">'));
-        Http::assertSent(fn ($request) => str_contains($request->url(), '/ia/enseignants') && $request['engagement'] === 'vacataire');
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/ia/enseignants') && ($request->data()['engagement'] ?? null) === 'vacataire');
     }
 }

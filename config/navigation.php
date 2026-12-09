@@ -22,6 +22,7 @@ return [
         'links' => [
             // ['label' => 'Nouveau recrus', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'fa-solid fa-user-plus'],
             ['label' => 'Enseignants', 'route' => 'enseignants.index', 'active' => 'enseignants.*', 'icon' => 'fa-solid fa-chalkboard-user', 'permission' => 'enseignants.read'],
+            ['label' => 'Départs à la retraite', 'route' => 'enseignants.retraites', 'active' => 'enseignants.retraites*', 'icon' => 'fa-solid fa-hourglass-half', 'permission' => 'enseignants.read'],
             ['label' => 'Reclassement', 'route' => 'personnel.reclassement', 'icon' => 'fa-solid fa-ranking-star'],
             ['label' => 'Impôt sur le revenu', 'route' => 'personnel.impot-sur-le-revenu', 'icon' => 'fa-solid fa-file-invoice-dollar'],
             ['label' => 'Validation enseignants transférés', 'route' => 'personnel.validation-enseignants-transferes', 'icon' => 'fa-solid fa-user-check'],
