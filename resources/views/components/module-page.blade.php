@@ -228,10 +228,12 @@
             $filterLabel = is_array($filter) ? ($filter['label'] ?? $filterName) : $filter;
             $filterValue = is_array($filter) ? ($filter['value'] ?? '') : '';
             $filterOptions = is_array($filter) ? ($filter['options'] ?? []) : [];
+            // Filtre obligatoire (corps de l'Édition : Contractuel ou Vacataire) : pas d'option « Tous ».
+            $filterRequired = is_array($filter) && ! empty($filter['required']);
           @endphp
           <div class="form-group">
             <label for="{{ $filterId }}">{{ $filterLabel }}</label>
-            
+
             {{-- Si c'est le matricule, on affiche un champ texte --}}
             @if ($slug === 'paie-edition' && $filterName === 'ia_id' && !empty($moduleData['scope_ia_id']))
                 <input class="form-control" id="{{ $filterId }}" value="{{ $moduleData['scope_label'] ?? ($filterOptions[0]['label'] ?? $moduleData['scope_ia_id']) }}" readonly>
@@ -239,8 +241,10 @@
             @elseif ($filterName === 'matricule')
                 <input class="form-control" id="{{ $filterId }}" name="{{ $filterName }}" type="search" value="{{ $filterValue }}" placeholder="Saisir un matricule">
             @else
-                <select class="form-control" id="{{ $filterId }}" name="{{ $filterName === 'period_id' && $slug === 'paie-edition' && array_key_exists('payroll_months', $moduleData) ? 'payroll_month' : $filterName }}" @if($filterName === 'period_id' && !($slug === 'paie-edition' && array_key_exists('payroll_months', $moduleData))) data-payroll-months="{{ json_encode($moduleData['periods'] ?? []) }}" data-payroll-years="{{ json_encode($moduleData['academic_years'] ?? []) }}" @endif>
+                <select class="form-control" id="{{ $filterId }}" name="{{ $filterName === 'period_id' && $slug === 'paie-edition' && array_key_exists('payroll_months', $moduleData) ? 'payroll_month' : $filterName }}" @if($filterName === 'period_id' && !($slug === 'paie-edition' && array_key_exists('payroll_months', $moduleData))) data-payroll-months="{{ json_encode($moduleData['periods'] ?? []) }}" data-payroll-years="{{ json_encode($moduleData['academic_years'] ?? []) }}" @endif @if ($filterRequired) required @endif>
+                  @unless ($filterRequired)
                   <option value="">Tous</option>
+                  @endunless
                   @if ($filterName === 'period_id')
                     @include('pages.paie.partials.month-options', ['monthSelected' => $filterValue, 'useCatalogue' => $slug === 'paie-edition'])
                   @else
