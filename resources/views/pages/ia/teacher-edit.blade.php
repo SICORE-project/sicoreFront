@@ -27,7 +27,7 @@
     @else
       @if (session('error'))<div class="alert alert-error" role="alert" style="margin-top: 12px">{{ session('error') }}</div>@endif
 
-      <form class="table-card teacher-edit-form" method="POST" action="{{ route('ia.teachers.update', $form['id']) }}">
+      <form class="table-card teacher-edit-form" method="POST" action="{{ route('ia.teachers.update', $form['id']) }}" enctype="multipart/form-data">
         @csrf @method('PUT')
         <h2>{{ $form['matricule'] }} — {{ $form['name'] }}</h2>
         <p class="table-card-subtitle">La fiche est modifiée tout de suite. Elle sera prise en compte à la validation de la prochaine Édition non encore validée (Paie &gt; États de présence &gt; Édition) ; un mois déjà validé ne change plus.</p>
@@ -109,6 +109,11 @@
           </div>
         </fieldset>
 
+        <fieldset class="edition-fieldset">
+          <legend>Pièces justificatives</legend>
+          @include('pages.enseignants.partials.documents', ['prefix' => 'ia-teacher-edit', 'canDelete' => true, 'listUrl' => route('enseignants.documents.index', $form['id'])])
+        </fieldset>
+
         <div class="form-actions">
           <a class="btn-secondary" href="{{ route('ia.teachers.show', $form['id']) }}">Annuler</a>
           <button class="btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Enregistrer</button>
@@ -130,6 +135,7 @@
 @endpush
 
 @push('scripts')
+<script src="{{ asset('assets/js/teacher-documents.js') }}?v={{ filemtime(public_path('assets/js/teacher-documents.js')) }}"></script>
 <script>
   (function () {
     // Lieux de service limités à l'IEF choisie.

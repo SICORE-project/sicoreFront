@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Parametrage;
 
+use App\Services\Parametrage\TeacherDocumentService;
+use App\Support\TeacherDocuments;
 use App\Http\Controllers\Controller;
 use App\Services\Parametrage\EnseignantService;
 use App\Services\Parametrage\InspectionAcademieService;
@@ -216,10 +218,12 @@ class EnseignantController extends Controller
         return view('pages.enseignants.create', ['teacher' => null, 'editing' => false]);
     }
 
-    public function store(Request $request, EnseignantService $service): RedirectResponse
+    public function store(Request $request, EnseignantService $service, TeacherDocumentService $documents): RedirectResponse
     {
-        $result = $service->create($this->validated($request));
-        return $this->redirect($result);
+        $data = $this->validated($request);
+        $pieces = TeacherDocuments::validate($request);
+        $result = $service->create($data);
+        return $this->redirect($this->withDocuments($result, $pieces, $documents, data_get($result, 'data.id')));
     }
 
     public function storeReferentiel(
@@ -265,9 +269,31 @@ class EnseignantController extends Controller
         return view('pages.enseignants.create', ['teacher' => $result['data'], 'editing' => true]);
     }
 
-    public function update(Request $request, int $enseignant, EnseignantService $service): RedirectResponse
+    public function update(Request $request, int $enseignant, EnseignantService $service, TeacherDocumentService $documents): RedirectResponse
     {
-        return $this->redirect($service->update($enseignant, $this->validated($request)));
+        $data = $this->validated($request);
+        $pieces = TeacherDocuments::validate($request);
+        return $this->redirect($this->withDocuments($service->update($enseignant, $data), $pieces, $documents, $enseignant));
+    }
+
+    /**
+     * Dossier enregistré : envoie les pièces justificatives jointes au formulaire.
+     * Un échec d'envoi n'annule pas l'enregistrement du dossier ; il est signalé pour que
+     * l'agent recharge les pièces depuis « Modifier ».
+     */
+    private function withDocuments(array $result, array $pieces, TeacherDocumentService $documents, mixed $teacherId): array
+    {
+        if (! ($result['success'] ?? false) || $pieces === [] || ! $teacherId) {
+            return $result;
+        }
+        $upload = $documents->upload(TeacherDocumentService::teacherBase((int) $teacherId), $pieces);
+        if (! $upload['success']) {
+            $result['warning'] = $upload['message'].' Le dossier est enregistré : rechargez les pièces depuis « Modifier ».';
+        } else {
+            $result['message'] = trim(($result['message'] ?? '').' '.$upload['message']);
+        }
+
+        return $result;
     }
 
     public function destroy(int $enseignant, EnseignantService $service): RedirectResponse
@@ -400,7 +426,7 @@ class EnseignantController extends Controller
     {
         $redirect = redirect()->route('enseignants.index');
         return $result['success']
-            ? $redirect->with('success', $result['message'])
+            ? $redirect->with('success', $result['message'])->with('warning', $result['warning'] ?? null)
             : back()->withInput()->withErrors($result['errors'] ?: ['api' => $result['message']]);
     }
 }

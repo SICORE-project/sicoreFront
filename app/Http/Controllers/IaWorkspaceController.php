@@ -292,6 +292,7 @@ class IaWorkspaceController extends Controller
     public function submitTeacher(Request $request)
     {
         $this->filters($request);
+        $pieces = \App\Support\TeacherDocuments::validate($request);
 
         try {
             $response = $this->api->post(
@@ -299,6 +300,7 @@ class IaWorkspaceController extends Controller
                 $request->except([
                     '_token',
                     '_method',
+                    'documents',
                 ])
             );
 
@@ -327,12 +329,24 @@ class IaWorkspaceController extends Controller
                 );
         }
 
-        return redirect()
+        $redirect = redirect()
             ->route('ia.teachers.submissions')
             ->with(
                 'success',
                 $response->json('message')
             );
+
+        // Pièces justificatives jointes au dossier soumis (rattachées à l'enseignant à la validation DAGE).
+        $submissionId = (int) $response->json('data.id');
+        if ($pieces !== [] && $submissionId) {
+            $upload = app(\App\Services\Parametrage\TeacherDocumentService::class)
+                ->upload('ia/teacher-submissions/'.$submissionId, $pieces);
+            if (! $upload['success']) {
+                $redirect->with('warning', $upload['message'].' Le dossier est soumis sans ces pièces : contactez la DAGE ou rechargez-les après validation.');
+            }
+        }
+
+        return $redirect;
     }
 
     /**
@@ -816,7 +830,9 @@ class IaWorkspaceController extends Controller
     {
         [$data] = $this->get('ia/enseignants/'.$id.'/formulaire', []);
         $current = $data['data']['values'] ?? [];
-        $input = $request->except(['_token', '_method']);
+        $input = $request->except(['_token', '_method', 'documents']);
+        $pieces = \App\Support\TeacherDocuments::validate($request);
+        $documents = app(\App\Services\Parametrage\TeacherDocumentService::class);
         $same = fn (string $key) => (string) ($input[$key] ?? '') === (string) ($current[$key] ?? '');
 
         $payload = [];
@@ -834,6 +850,14 @@ class IaWorkspaceController extends Controller
             $payload['compte_bancaire'] = collect($bank)->mapWithKeys(fn ($key) => [$key => ($input[$key] ?? '') === '' ? null : $input[$key]])->all();
         }
         if ($payload === []) {
+            if ($pieces !== []) {
+                $upload = $documents->upload('ia/enseignants/'.$id, $pieces);
+
+                return $upload['success']
+                    ? redirect()->route('ia.teachers.show', $id)->with('success', $upload['message'])
+                    : back()->withInput()->with('error', $upload['message']);
+            }
+
             return redirect()->route('ia.teachers.show', $id)->with('success', 'Aucune modification à enregistrer.');
         }
 
@@ -850,7 +874,13 @@ class IaWorkspaceController extends Controller
             return back()->withInput()->withErrors($errors)->with('error', $response->json('message', 'Enregistrement impossible.'));
         }
 
-        return redirect()->route('ia.teachers.show', $id)->with('success', $response->json('message'));
+        $redirect = redirect()->route('ia.teachers.show', $id)->with('success', $response->json('message'));
+        $upload = $documents->upload('ia/enseignants/'.$id, $pieces);
+        if (! $upload['success']) {
+            $redirect->with('warning', $upload['message'].' La fiche est enregistrée : rechargez les pièces depuis « Modifier ».');
+        }
+
+        return $redirect;
     }
 
     /**

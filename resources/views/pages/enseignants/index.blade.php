@@ -160,7 +160,7 @@
   </main>
 
 <x-module-indemnite type="modal" id="teacher-create-modal" title="Ajouter un enseignant" :open="!empty($iaSubmissionForm) || ($errors->getBag('default')->any() && !$errors->has('csv') && !old('_editing_id'))">
-  <form class="teacher-form" method="POST" action="{{ !empty($iaSubmissionForm) ? route('ia.teachers.submit') : route('enseignants.store') }}" novalidate>
+  <form class="teacher-form" method="POST" action="{{ !empty($iaSubmissionForm) ? route('ia.teachers.submit') : route('enseignants.store') }}" enctype="multipart/form-data" novalidate>
     @csrf
     @if ($errors->any())
       <div class="teacher-error-summary" role="alert" tabindex="-1">
@@ -172,7 +172,7 @@
       <button class="wizard-step active" type="button" data-create-step="1"><span class="wizard-step-number">1</span><i class="fa-solid fa-address-card wizard-step-icon" aria-hidden="true"></i><span>Identité</span></button>
       <button class="wizard-step" type="button" data-create-step="2"><span class="wizard-step-number">2</span><i class="fa-solid fa-briefcase wizard-step-icon" aria-hidden="true"></i><span>Carrière</span></button>
       <button class="wizard-step" type="button" data-create-step="3"><span class="wizard-step-number">3</span><i class="fa-solid fa-people-roof wizard-step-icon" aria-hidden="true"></i><span>Situation matrimoniale</span></button>
-      <button class="wizard-step" type="button" data-create-step="4"><span class="wizard-step-number">4</span><i class="fa-solid fa-building-columns wizard-step-icon" aria-hidden="true"></i><span>Coordonnées &amp; banque</span></button>
+      <button class="wizard-step" type="button" data-create-step="4"><span class="wizard-step-number">4</span><i class="fa-solid fa-building-columns wizard-step-icon" aria-hidden="true"></i><span>Coordonnées, banque &amp; pièces</span></button>
     </div>
     <div class="form-grid">
       <div class="form-group" data-teacher-indice-field hidden>
@@ -280,6 +280,7 @@
       <div class="form-group"><label for="teacher-numero-compte">Numéro de compte <span class="required">*</span></label><input class="form-control" id="teacher-numero-compte" name="compte_bancaire[numero_compte]" pattern="[0-9]{12}" inputmode="numeric" minlength="12" maxlength="12" required value="{{ old('compte_bancaire.numero_compte') }}"></div>
       <div class="form-group"><label for="teacher-cle-rib">Clé RIB <span class="required">*</span></label><input class="form-control" id="teacher-cle-rib" name="compte_bancaire[cle_rib]" pattern="[0-9]{2}" inputmode="numeric" placeholder="2 chiffres" minlength="2" maxlength="2" required value="{{ old('compte_bancaire.cle_rib') }}"></div>
     </div>
+    @include('pages.enseignants.partials.documents', ['prefix' => 'teacher-create'])
     <input type="hidden" name="est_actif" value="1">
 
     <div class="form-actions">
@@ -323,11 +324,12 @@
 
 <x-module-indemnite type="modal" id="teacher-view-modal" title="Détails de l’enseignant">
   @include('pages.enseignants.partials.profile')
+  @include('pages.enseignants.partials.documents', ['prefix' => 'teacher-view', 'readonly' => true])
   <div class="form-actions"><button class="btn-secondary" type="button" data-modal-close>Fermer</button></div>
 </x-module-indemnite>
 
 <x-module-indemnite type="modal" id="teacher-edit-modal" title="Modifier un enseignant" :open="$errors->any() && old('_editing_id')">
-  <form class="teacher-form" method="POST" id="teacher-edit-form" data-action-template="{{ route('enseignants.update', ['enseignant' => '__id__']) }}" novalidate>
+  <form class="teacher-form" method="POST" id="teacher-edit-form" data-action-template="{{ route('enseignants.update', ['enseignant' => '__id__']) }}" data-documents-template="{{ route('enseignants.documents.index', ['enseignant' => '__id__']) }}" enctype="multipart/form-data" novalidate>
     @csrf
     @method('PUT')
     <input type="hidden" name="_editing_id" id="edit-teacher-id" value="{{ old('_editing_id') }}">
@@ -341,7 +343,7 @@
       <button class="wizard-step active" type="button" data-edit-step="1"><span class="wizard-step-number">1</span><i class="fa-solid fa-address-card wizard-step-icon" aria-hidden="true"></i><span>Identité</span></button>
       <button class="wizard-step" type="button" data-edit-step="2"><span class="wizard-step-number">2</span><i class="fa-solid fa-briefcase wizard-step-icon" aria-hidden="true"></i><span>Carrière</span></button>
       <button class="wizard-step" type="button" data-edit-step="3"><span class="wizard-step-number">3</span><i class="fa-solid fa-people-roof wizard-step-icon" aria-hidden="true"></i><span>Situation matrimoniale</span></button>
-      <button class="wizard-step" type="button" data-edit-step="4"><span class="wizard-step-number">4</span><i class="fa-solid fa-building-columns wizard-step-icon" aria-hidden="true"></i><span>Coordonnées &amp; banque</span></button>
+      <button class="wizard-step" type="button" data-edit-step="4"><span class="wizard-step-number">4</span><i class="fa-solid fa-building-columns wizard-step-icon" aria-hidden="true"></i><span>Coordonnées, banque &amp; pièces</span></button>
     </div>
     <section class="wizard-panel" data-edit-panel="1">
       <div class="form-section"><h3>Informations de l’enseignant</h3><div class="form-grid">
@@ -392,6 +394,7 @@
         <div class="form-group"><label for="edit-teacher-numero-compte">Numéro de compte <span class="required">*</span></label><input class="form-control" id="edit-teacher-numero-compte" name="compte_bancaire[numero_compte]" pattern="[0-9]{12}" inputmode="numeric" minlength="12" maxlength="12" required></div>
         <div class="form-group"><label for="edit-teacher-cle-rib">Clé RIB <span class="required">*</span></label><input class="form-control" id="edit-teacher-cle-rib" name="compte_bancaire[cle_rib]" pattern="[0-9]{2}" inputmode="numeric" placeholder="2 chiffres" minlength="2" maxlength="2" required></div>
       </div></div>
+      @include('pages.enseignants.partials.documents', ['prefix' => 'teacher-edit', 'canDelete' => true, 'listUrl' => old('_editing_id') ? route('enseignants.documents.index', (int) old('_editing_id')) : null])
     </section>
     <input type="hidden" name="est_actif" value="1">
     <div class="form-actions"><button class="btn-secondary" type="button" data-modal-close>Annuler</button><button class="btn-secondary" type="button" data-edit-prev hidden>Précédent</button><button class="btn-primary" type="button" data-edit-next>Suivant</button><button class="btn-primary" type="submit" data-edit-submit hidden><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Enregistrer les modifications</button></div>
@@ -507,6 +510,7 @@
 <script src="{{ asset('assets/js/teacher-rib.js') }}?v={{ filemtime(public_path('assets/js/teacher-rib.js')) }}"></script>
 <script src="{{ asset('assets/js/teacher-field-rules.js') }}?v={{ filemtime(public_path('assets/js/teacher-field-rules.js')) }}"></script>
 <script src="{{ asset('assets/js/teacher-status-fields.js') }}?v={{ filemtime(public_path('assets/js/teacher-status-fields.js')) }}"></script>
+<script src="{{ asset('assets/js/teacher-documents.js') }}?v={{ filemtime(public_path('assets/js/teacher-documents.js')) }}"></script>
   {{-- Gestion de la dépendance IA → IEF sur cette page. --}}
 <script src="{{ asset('assets/js/charts.js') }}" defer></script>
 <div id="teacher-page-config" hidden
@@ -1290,6 +1294,8 @@ document.addEventListener('DOMContentLoaded', function () {
     createForm.querySelector('[data-create-prev]').hidden = createStep === 1;
     createForm.querySelector('[data-create-next]').hidden = createStep === 4;
     createForm.querySelector('[data-create-submit]').hidden = createStep !== 4;
+    var createDocuments = createForm.querySelector('[data-teacher-documents]');
+    if (createDocuments) { createDocuments.hidden = createStep !== 4; }
     updateCreateCategorieVisibility();
     updateTeacherIdentity('teacher-', createStep === 1);
     applyTeacherStatus('teacher-');
@@ -1367,7 +1373,7 @@ document.addEventListener('DOMContentLoaded', function () {
       applyDiplomeSalary(this, createStatus, createCategorie, document.getElementById('teacher-salaire'));
     });
     var firstErrorStep = null;
-    var errorStepNames = ['Identité', 'Carrière', 'Situation matrimoniale', 'Coordonnées & banque'];
+    var errorStepNames = ['Identité', 'Carrière', 'Situation matrimoniale', 'Coordonnées, banque & pièces'];
     createForm.querySelectorAll('[data-error-field]').forEach(function (item) {
       var field = Array.from(createForm.elements).find(function (input) { return input.name === item.dataset.errorField; });
       var index = field ? createGroups.findIndex(function (group) { return group.includes(field.id); }) : -1;
@@ -1378,6 +1384,8 @@ document.addEventListener('DOMContentLoaded', function () {
         field.setAttribute('aria-invalid', 'true');
       }
     });
+    // Erreurs sur les pièces justificatives : elles sont à l'étape 4.
+    if (firstErrorStep === null && createForm.querySelector('[data-error-field^="documents"]')) { firstErrorStep = 4; }
     showCreateStep(firstErrorStep || 1);
     var errorSummary = createForm.querySelector('.teacher-error-summary');
     if (errorSummary) { requestAnimationFrame(function () { errorSummary.focus(); }); }
@@ -1459,10 +1467,26 @@ document.addEventListener('DOMContentLoaded', function () {
     return true;
   }
 
+  // Modale « Détails » : pièces justificatives de l'enseignant consulté.
+  document.querySelectorAll('[data-view-teacher]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var block = document.querySelector('#teacher-view-modal [data-teacher-documents]');
+      var teacher = JSON.parse(button.dataset.viewTeacher);
+      if (block && window.teacherDocuments && editForm) {
+        window.teacherDocuments.load(block, editForm.dataset.documentsTemplate.replace('__id__', teacher.id));
+      }
+    });
+  });
+
   document.querySelectorAll('[data-edit-teacher]').forEach(function (button) {
     button.addEventListener('click', function () {
       var teacher = JSON.parse(button.dataset.editTeacher);
       editForm.action = editForm.dataset.actionTemplate.replace('__id__', teacher.id);
+      var editDocuments = editForm.querySelector('[data-teacher-documents]');
+      if (editDocuments && window.teacherDocuments) {
+        window.teacherDocuments.reset(editDocuments);
+        window.teacherDocuments.load(editDocuments, editForm.dataset.documentsTemplate.replace('__id__', teacher.id));
+      }
       document.getElementById('edit-teacher-id').value = teacher.id;
       document.getElementById('edit-teacher-indice').value = teacher.indice ?? '';
       document.getElementById('edit-teacher-matricule').value = teacher.matricule || '';

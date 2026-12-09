@@ -52,6 +52,11 @@ Route::middleware(['sicore.auth', 'sicore.module:parametrage.ia.read,parametrage
         Route::get('/enseignants/{enseignant}/modifier', [EnseignantController::class, 'edit'])->whereNumber('enseignant')->name('enseignants.edit');
         Route::put('/enseignants/{enseignant}', [EnseignantController::class, 'update'])->whereNumber('enseignant')->name('enseignants.update');
         Route::delete('/enseignants/{enseignant}', [EnseignantController::class, 'destroy'])->whereNumber('enseignant')->name('enseignants.destroy');
+        // Pièces justificatives (enrôlement, mise à jour, dossiers soumis par une IA).
+        Route::get('/enseignants/{enseignant}/documents', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'index'])->whereNumber('enseignant')->name('enseignants.documents.index');
+        Route::get('/enseignants/{enseignant}/documents/{document}', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'download'])->whereNumber(['enseignant', 'document'])->name('enseignants.documents.download');
+        Route::delete('/enseignants/{enseignant}/documents/{document}', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'destroy'])->whereNumber(['enseignant', 'document'])->name('enseignants.documents.destroy');
+        Route::get('/enseignants/soumissions/{id}/documents/{document}', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'submissionDownload'])->whereNumber(['id', 'document'])->name('enseignants.submissions.documents.download');
         Route::get('/enseignants/{enseignant}', [EnseignantSpecialiteController::class, 'show'])->whereNumber('enseignant')
             ->name('enseignants.show');
         Route::post('/enseignants/{enseignant}/disciplines', [EnseignantSpecialiteController::class, 'store'])
