@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Parametrage;
 
+use App\Services\Parametrage\TeacherDocumentService;
+use App\Support\TeacherDocuments;
 use App\Http\Controllers\Controller;
 use App\Services\Parametrage\EnseignantService;
 use App\Services\Parametrage\InspectionAcademieService;
@@ -216,10 +218,12 @@ class EnseignantController extends Controller
         return view('pages.enseignants.create', ['teacher' => null, 'editing' => false]);
     }
 
-    public function store(Request $request, EnseignantService $service): RedirectResponse
+    public function store(Request $request, EnseignantService $service, TeacherDocumentService $documents): RedirectResponse
     {
-        $result = $service->create($this->validated($request));
-        return $this->redirect($result);
+        $data = $this->validated($request);
+        $pieces = TeacherDocuments::validate($request);
+        $result = $service->create($data);
+        return $this->redirect($this->withDocuments($result, $pieces, $documents, data_get($result, 'data.id')));
     }
 
     public function storeReferentiel(
@@ -265,9 +269,31 @@ class EnseignantController extends Controller
         return view('pages.enseignants.create', ['teacher' => $result['data'], 'editing' => true]);
     }
 
-    public function update(Request $request, int $enseignant, EnseignantService $service): RedirectResponse
+    public function update(Request $request, int $enseignant, EnseignantService $service, TeacherDocumentService $documents): RedirectResponse
     {
-        return $this->redirect($service->update($enseignant, $this->validated($request)));
+        $data = $this->validated($request);
+        $pieces = TeacherDocuments::validate($request);
+        return $this->redirect($this->withDocuments($service->update($enseignant, $data), $pieces, $documents, $enseignant));
+    }
+
+    /**
+     * Dossier enregistré : envoie les pièces justificatives jointes au formulaire.
+     * Un échec d'envoi n'annule pas l'enregistrement du dossier ; il est signalé pour que
+     * l'agent recharge les pièces depuis « Modifier ».
+     */
+    private function withDocuments(array $result, array $pieces, TeacherDocumentService $documents, mixed $teacherId): array
+    {
+        if (! ($result['success'] ?? false) || $pieces === [] || ! $teacherId) {
+            return $result;
+        }
+        $upload = $documents->upload(TeacherDocumentService::teacherBase((int) $teacherId), $pieces);
+        if (! $upload['success']) {
+            $result['warning'] = $upload['message'].' Le dossier est enregistré : rechargez les pièces depuis « Modifier ».';
+        } else {
+            $result['message'] = trim(($result['message'] ?? '').' '.$upload['message']);
+        }
+
+        return $result;
     }
 
     public function destroy(int $enseignant, EnseignantService $service): RedirectResponse
@@ -308,7 +334,8 @@ class EnseignantController extends Controller
         } else {
             $request->merge(array_fill_keys(['salaire_brut', 'date_recrutement',
                 'annee_recrutement', 'diplome_id', 'categorie_id', 'date_fin_contrat'], null));
-            $request->merge(['statut' => 'en_activite', 'nombre_enfants' => 0, 'nombre_femmes' => 0,
+            // La situation (en activité, décédé, abandon, retraité…) s'applique aussi aux fonctionnaires.
+            $request->merge(['nombre_enfants' => 0, 'nombre_femmes' => 0,
                 'est_en_couple' => false, 'situation_matrimoniale' => null, 'nombre_parts_fiscales' => 1]);
         }
         if ($request->filled('situation_matrimoniale')) {
@@ -329,7 +356,7 @@ class EnseignantController extends Controller
             'prenom' => ['required', 'string', 'max:50', "regex:/\A\p{L}[\p{L}\p{M} ’'-]*\z/u"],
             'date_naissance' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->format('Y-m-d')],
             'telephone' => ['required', 'string', 'max:20', "regex:/\A\+?[0-9][0-9 ()-]*\z/"],
-            'email' => ['nullable', 'email', 'max:100'],
+            'email' => [$request->isMethod('post') ? 'required' : 'nullable', 'email', 'max:100'],
             'adresse' => ['nullable', 'string', 'max:255'],
             'lieu_naissance' => ['nullable', 'string', 'max:100'],
             'cni' => ['required', 'string', 'regex:/\A[0-9]{13,15}\z/'],
@@ -350,9 +377,9 @@ class EnseignantController extends Controller
             'compte_bancaire' => ['required', 'array'],
             'compte_bancaire.institut_financier_id' => ['nullable', 'integer', 'min:1'],
             'compte_bancaire.code_banque' => ['required', 'string', 'size:5', 'regex:/\ASN[0-9]{3}\z/'],
-            'compte_bancaire.code_guichet' => ['required', 'string', 'size:5', "regex:/\A[0-9]+\z/"],
-            'compte_bancaire.numero_compte' => ['required', 'string', 'size:12', 'regex:/\A[0-9]{12}\z/'],
-            'compte_bancaire.cle_rib' => ['required', 'string', 'size:2', "regex:/\A[0-9]+\z/"],
+            'compte_bancaire.code_guichet' => ['required', 'string', 'size:5', "regex:/\A[0-9]+\z/", \App\Support\TeacherRib::keyRule($request->input('compte_bancaire'), 'code_guichet')],
+            'compte_bancaire.numero_compte' => ['required', 'string', 'size:12', 'regex:/\A[0-9]{12}\z/', \App\Support\TeacherRib::keyRule($request->input('compte_bancaire'), 'numero_compte')],
+            'compte_bancaire.cle_rib' => ['required', 'string', 'size:2', "regex:/\A[0-9]+\z/", \App\Support\TeacherRib::keyRule($request->input('compte_bancaire'))],
             'compte_bancaire.iban' => ['nullable', 'string', 'max:34'],
             'compte_bancaire.bic' => ['nullable', 'string', 'max:11'],
             'compte_bancaire.titulaire_compte' => ['nullable', 'string', 'max:100'],
@@ -364,6 +391,7 @@ class EnseignantController extends Controller
             'corps_id' => [\Illuminate\Validation\Rule::requiredIf($fonctionnaire), 'nullable', 'integer', 'min:1'],
             'categorie_id' => ['nullable', 'integer', 'min:1'],
             'statut' => ['required', 'in:en_activite,retraite,suspension_provisoire,abandon,decede,integre,radie,cessation_paiement'],
+            'date_statut' => ['nullable', 'date', 'before_or_equal:today'],
             'est_actif' => ['required', 'boolean'],
             'syndicat' => ['nullable', 'array'],
             'syndicat.syndicat_id' => ['nullable', 'integer', 'min:1'],
@@ -372,10 +400,13 @@ class EnseignantController extends Controller
             'compte_bancaire.code_guichet.size' => 'Le code guichet doit comporter exactement 5 caractères.',
             'compte_bancaire.numero_compte.size' => 'Le numéro de compte doit comporter exactement 12 caractères.',
             'compte_bancaire.cle_rib.size' => 'La clé RIB doit comporter exactement 2 caractères.',
+            'date_statut.before_or_equal' => 'La date du changement de statut ne peut pas être dans le futur.',
             'compte_bancaire.required' => 'Les coordonnées bancaires (RIB complet de 24 caractères) sont obligatoires.',
             'date_naissance.before_or_equal' => 'L’enseignant doit avoir au moins 18 ans.',
             'date_naissance.date' => 'Veuillez saisir une date de naissance valide.',
             'email.email' => 'Veuillez saisir une adresse e-mail valide.',
+            'email.required' => 'L’adresse e-mail est obligatoire : elle sert à créer le compte SICORE de l’enseignant.',
+            'date_naissance.required' => 'La date de naissance est obligatoire.',
             'matricule.string' => 'Le matricule doit être saisi au format chiffres/lettre majuscule.',
             'matricule.regex' => $fonctionnaire
                 ? 'Le matricule d’un fonctionnaire doit contenir 6 chiffres suivis de / et d’une lettre majuscule (exemple : 543678/F), sans espaces.'
@@ -393,9 +424,11 @@ class EnseignantController extends Controller
 
     private function redirect(array $result): RedirectResponse
     {
+        // Statut ou date de naissance peut-être modifiés : le bandeau « retraite » est recalculé.
+        \App\Services\Parametrage\RetirementAlertService::forget();
         $redirect = redirect()->route('enseignants.index');
         return $result['success']
-            ? $redirect->with('success', $result['message'])
+            ? $redirect->with('success', $result['message'])->with('warning', $result['warning'] ?? null)
             : back()->withInput()->withErrors($result['errors'] ?: ['api' => $result['message']]);
     }
 }

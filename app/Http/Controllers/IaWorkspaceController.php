@@ -80,6 +80,12 @@ class IaWorkspaceController extends Controller
                 'in:non_fonctionnaires,contractuel,vacataire',
             ],
 
+            // Situation (cartes Décédés / Abandons / Retraités du tableau de bord).
+            'statut' => [
+                'nullable',
+                'in:decede,abandon,retraite,integre',
+            ],
+
             // Ancien filtre année académique.
             'academic_year_id' => [
                 'nullable',
@@ -285,7 +291,10 @@ class IaWorkspaceController extends Controller
      */
     public function submitTeacher(Request $request)
     {
-        $this->filters($request);
+        // Pas de $this->filters() ici : ce sont les règles des filtres de liste
+        // (ex. statut ∈ decede|abandon|retraite) et elles rejetaient le
+        // formulaire (statut « en_activite »). La validation est faite par l'API.
+        $pieces = \App\Support\TeacherDocuments::validate($request);
 
         try {
             $response = $this->api->post(
@@ -293,6 +302,7 @@ class IaWorkspaceController extends Controller
                 $request->except([
                     '_token',
                     '_method',
+                    'documents',
                 ])
             );
 
@@ -321,12 +331,24 @@ class IaWorkspaceController extends Controller
                 );
         }
 
-        return redirect()
+        $redirect = redirect()
             ->route('ia.teachers.submissions')
             ->with(
                 'success',
                 $response->json('message')
             );
+
+        // Pièces justificatives jointes au dossier soumis (rattachées à l'enseignant à la validation DAGE).
+        $submissionId = (int) $response->json('data.id');
+        if ($pieces !== [] && $submissionId) {
+            $upload = app(\App\Services\Parametrage\TeacherDocumentService::class)
+                ->upload('ia/teacher-submissions/'.$submissionId, $pieces);
+            if (! $upload['success']) {
+                $redirect->with('warning', $upload['message'].' Le dossier est soumis sans ces pièces : contactez la DAGE ou rechargez-les après validation.');
+            }
+        }
+
+        return $redirect;
     }
 
     /**
@@ -441,7 +463,11 @@ class IaWorkspaceController extends Controller
         if ($slug === 'paie-etat-salaires' && $request->boolean('document')
             && ! empty($moduleData['rows']) && data_get($moduleData, 'period.id')) {
             try {
-                $this->api->post('ia/etat-salaires/genere', ['payroll_period_id' => data_get($moduleData, 'period.id')]);
+                $this->api->post('ia/etat-salaires/genere', array_filter([
+                    'payroll_period_id' => data_get($moduleData, 'period.id'),
+                    // Génération enregistrée pour le corps filtré (ou pour chaque corps validé).
+                    'statut_enseignant_id' => $request->input('statut_enseignant_id') ?: $request->input('statuts_enseignant_id'),
+                ]));
             } catch (ConnectionException) {
                 // Le document reste affiché ; seul le libellé du bouton ne sera pas mis à jour.
             }
@@ -806,12 +832,14 @@ class IaWorkspaceController extends Controller
     {
         [$data] = $this->get('ia/enseignants/'.$id.'/formulaire', []);
         $current = $data['data']['values'] ?? [];
-        $input = $request->except(['_token', '_method']);
+        $input = $request->except(['_token', '_method', 'documents']);
+        $pieces = \App\Support\TeacherDocuments::validate($request);
+        $documents = app(\App\Services\Parametrage\TeacherDocumentService::class);
         $same = fn (string $key) => (string) ($input[$key] ?? '') === (string) ($current[$key] ?? '');
 
         $payload = [];
         foreach (['situation_matrimoniale', 'nombre_enfants', 'nombre_femmes', 'date_prise_service', 'date_recrutement',
-            'date_fin_contrat', 'ief_id', 'lieu_service_id', 'diplome_id', 'categorie_id'] as $key) {
+            'date_fin_contrat', 'ief_id', 'lieu_service_id', 'diplome_id', 'categorie_id', 'statut', 'date_statut'] as $key) {
             if (! $same($key)) $payload[$key] = ($input[$key] ?? '') === '' ? null : $input[$key];
         }
         if ($request->boolean('conjoint_travaille') !== (bool) ($current['conjoint_travaille'] ?? false)) {
@@ -824,6 +852,14 @@ class IaWorkspaceController extends Controller
             $payload['compte_bancaire'] = collect($bank)->mapWithKeys(fn ($key) => [$key => ($input[$key] ?? '') === '' ? null : $input[$key]])->all();
         }
         if ($payload === []) {
+            if ($pieces !== []) {
+                $upload = $documents->upload('ia/enseignants/'.$id, $pieces);
+
+                return $upload['success']
+                    ? redirect()->route('ia.teachers.show', $id)->with('success', $upload['message'])
+                    : back()->withInput()->with('error', $upload['message']);
+            }
+
             return redirect()->route('ia.teachers.show', $id)->with('success', 'Aucune modification à enregistrer.');
         }
 
@@ -840,7 +876,14 @@ class IaWorkspaceController extends Controller
             return back()->withInput()->withErrors($errors)->with('error', $response->json('message', 'Enregistrement impossible.'));
         }
 
-        return redirect()->route('ia.teachers.show', $id)->with('success', $response->json('message'));
+        \App\Services\Parametrage\RetirementAlertService::forget();
+        $redirect = redirect()->route('ia.teachers.show', $id)->with('success', $response->json('message'));
+        $upload = $documents->upload('ia/enseignants/'.$id, $pieces);
+        if (! $upload['success']) {
+            $redirect->with('warning', $upload['message'].' La fiche est enregistrée : rechargez les pièces depuis « Modifier ».');
+        }
+
+        return $redirect;
     }
 
     /**
@@ -850,7 +893,8 @@ class IaWorkspaceController extends Controller
     {
         return $this->relayJson(fn () => $this->api->post(
             'ia/edition/valider',
-            $request->only(['payroll_period_id']),
+            // Le corps (Contractuel ou Vacataire) est validé séparément.
+            $request->only(['payroll_period_id', 'statut_enseignant_id']),
             180
         ), 'Validation impossible.');
     }

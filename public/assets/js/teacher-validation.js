@@ -4,7 +4,7 @@
     if (field.disabled || field.type === 'hidden') return '';
     var value = String(field.value || '').trim();
     var v = field.validity;
-    if (!value && field.required && field.name === 'compte_bancaire[cle_rib]') return 'Complétez correctement le code banque, le guichet et le numéro de compte pour calculer la clé RIB.';
+    if (!value && field.required && field.name === 'compte_bancaire[cle_rib]') return 'Saisissez la clé RIB (2 chiffres) : elle sera comparée à la clé calculée par le système.';
     if (!value && field.required) return field.tagName === 'SELECT'
       ? 'Veuillez sélectionner : ' + label + '.' : 'Veuillez renseigner : ' + label + '.';
     if (!value && !v.badInput) return '';
@@ -15,7 +15,7 @@
       return label + ' doit contenir exactement ' + lengths[field.name] + ' chiffres (' + value.length + ' caractères saisis).';
     }
     if (field.name === 'compte_bancaire[code_banque]' && !/^SN[0-9]{3}$/.test(value)) return 'Le code banque doit être SN suivi de 3 chiffres, par exemple SN012.';
-    if (field.name === 'compte_bancaire[cle_rib]' && !/^[0-9]{2}$/.test(value)) return 'Complétez correctement le code banque, le guichet et le numéro de compte pour calculer la clé RIB.';
+    if (field.name === 'compte_bancaire[cle_rib]' && !/^[0-9]{2}$/.test(value)) return 'Saisissez la clé RIB (2 chiffres) : elle sera comparée à la clé calculée par le système.';
     if (['nom', 'prenom'].includes(field.name) && !/^[\p{L}][\p{L}\p{M} ’'\-]*$/u.test(value)) return label + ' doit commencer par une lettre et contenir uniquement des lettres, espaces, apostrophes ou traits d’union.';
     if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Veuillez saisir une adresse e-mail valide, par exemple nom@exemple.com.';
     if (field.name === 'date_naissance' && v.rangeOverflow) return 'L’enseignant doit avoir au moins 18 ans.';

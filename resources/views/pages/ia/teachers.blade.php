@@ -51,10 +51,14 @@
 
         @php
             $engagementLabels = ['non_fonctionnaires' => 'Contractuels et vacataires', 'contractuel' => 'Contractuels', 'vacataire' => 'Vacataires'];
+            $situationLabels = ['decede' => 'Décédés', 'abandon' => 'Abandons', 'retraite' => 'Retraités', 'integre' => 'Intégrés (mis en solde)'];
         @endphp
         <form class="filter-panel teacher-filters" method="GET" action="{{ route('enseignants.index') }}">
             @if (isset($engagementLabels[$filters['engagement'] ?? '']))
                 <input type="hidden" name="engagement" value="{{ $filters['engagement'] }}">
+            @endif
+            @if (isset($situationLabels[$filters['statut'] ?? '']))
+                <input type="hidden" name="statut" value="{{ $filters['statut'] }}">
             @endif
             <div class="form-group"><label for="ia-filter-search">Prénom, nom ou matricule</label>
                 <input class="form-control" id="ia-filter-search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Rechercher par prénom, nom ou matricule…" maxlength="100"></div>
@@ -76,7 +80,7 @@
             <div class="panel-header">
                 <div>
                     <h2>Liste des enseignants</h2>
-                    <p>{{ $data['total'] ?? count($data['data'] ?? []) }} résultat(s){{ isset($engagementLabels[$filters['engagement'] ?? '']) ? ' — '.$engagementLabels[$filters['engagement']] : '' }}</p>
+                    <p>{{ $data['total'] ?? count($data['data'] ?? []) }} résultat(s){{ isset($engagementLabels[$filters['engagement'] ?? '']) ? ' — '.$engagementLabels[$filters['engagement']] : '' }}{{ isset($situationLabels[$filters['statut'] ?? '']) ? ' — '.$situationLabels[$filters['statut']] : '' }}</p>
                 </div>
             </div>
             <div class="table-responsive">
@@ -87,7 +91,7 @@
                     @forelse (($data['data'] ?? []) as $teacher)
                         @php $teacherName = trim(($teacher['prenom'] ?? '').' '.($teacher['nom'] ?? '')); @endphp
                         <tr>
-                            <td><span class="teacher-list-name">{{ $teacherName ?: '—' }}</span></td>
+                            <td><span class="teacher-list-name">{{ $teacherName ?: '—' }}</span>@include('pages.enseignants.partials.retirement-badge')</td>
                             <td>{{ $teacher['matricule'] ?: '—' }}</td>
                             <td>{{ ucfirst(str_replace('_', ' ', (string) ($teacher['type_engagement'] ?? ''))) ?: '—' }}</td>
                             <td>{{ ucfirst(str_replace('_', ' ', (string) ($teacher['statut'] ?? ''))) ?: '—' }}</td>

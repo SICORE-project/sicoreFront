@@ -22,6 +22,7 @@ return [
         'links' => [
             // ['label' => 'Nouveau recrus', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'fa-solid fa-user-plus'],
             ['label' => 'Enseignants', 'route' => 'enseignants.index', 'active' => 'enseignants.*', 'icon' => 'fa-solid fa-chalkboard-user', 'permission' => 'enseignants.read'],
+            ['label' => 'Départs à la retraite', 'route' => 'enseignants.retraites', 'active' => 'enseignants.retraites*', 'icon' => 'fa-solid fa-hourglass-half', 'permission' => 'enseignants.read'],
             ['label' => 'Reclassement', 'route' => 'personnel.reclassement', 'icon' => 'fa-solid fa-ranking-star'],
             ['label' => 'Impôt sur le revenu', 'route' => 'personnel.impot-sur-le-revenu', 'icon' => 'fa-solid fa-file-invoice-dollar'],
             ['label' => 'Validation enseignants transférés', 'route' => 'personnel.validation-enseignants-transferes', 'icon' => 'fa-solid fa-user-check'],
@@ -207,7 +208,6 @@ return [
         'active' => ['utilisateurs.*', 'admin.roles.*', 'admin.type-roles.*', 'admin.permissions.*'],
         'links' => [
             ['label' => 'Utilisateurs', 'route' => 'utilisateurs.index', 'icon' => 'fa-solid fa-user-shield', 'permission' => 'administration.users.read'],
-            ['label' => 'Créer un compte enseignant', 'route' => 'utilisateurs.teacher.create', 'icon' => 'fa-solid fa-user-plus', 'permission' => 'administration.users.create'],
             ['label' => 'Profils / Rôles', 'route' => 'utilisateurs.profils-roles', 'icon' => 'fa-solid fa-id-badge', 'permission' => 'administration.roles.read'],
             // Partie technique : visible seulement par le super administrateur.
             ['label' => 'Permissions', 'route' => 'utilisateurs.permissions', 'icon' => 'fa-solid fa-key', 'permission' => 'administration.permissions.read', 'roles' => ['super_admin']],
