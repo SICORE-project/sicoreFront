@@ -196,7 +196,7 @@ class EnseignantController extends Controller
 
     public function submissions(Request $request, ApiClient $api): View
     {
-        abort_unless(app(\App\Services\Organisation\InterfaceAccess::class)->isSuperAdmin(), 403);
+        abort_unless(app(\App\Services\Organisation\InterfaceAccess::class)->can('enseignants.validate'), 403);
         $response = $api->get('admin/personnel/enseignants/submissions', $request->only('page'));
         abort_unless($response->successful(), $response->status());
         return view('pages.enseignants.submissions', ['data' => $response->json('data', []), 'stats' => (array) $response->json('stats', []), 'error' => null, 'reviewing' => true]);
@@ -204,7 +204,7 @@ class EnseignantController extends Controller
 
     public function approveSubmission(Request $request, int $id, ApiClient $api): RedirectResponse
     {
-        abort_unless(app(\App\Services\Organisation\InterfaceAccess::class)->isSuperAdmin(), 403);
+        abort_unless(app(\App\Services\Organisation\InterfaceAccess::class)->can('enseignants.validate'), 403);
         $response = $api->post('admin/personnel/enseignants/submissions/'.$id.'/approve', []);
         if (! $response->successful()) return back()->withErrors($response->json('errors', []))
             ->with('error', $response->json('message', 'Validation impossible.'));

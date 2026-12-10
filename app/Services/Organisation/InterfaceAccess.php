@@ -56,6 +56,18 @@ class InterfaceAccess
         return collect($permissions)->contains(fn ($slug) => app(EnsureSicorePermission::class)->allows(request(), $slug));
     }
 
+    /**
+     * Permission présente dans la session, y compris pour l'administrateur
+     * (allows() laisse tout passer pour lui). Le super administrateur a tout.
+     */
+    public function can(string $permission): bool
+    {
+        if ($this->isSuperAdmin()) return true;
+
+        $permissions = array_merge([$permission], config('interface-permissions.aliases', [])[$permission] ?? []);
+        return collect($permissions)->contains(fn ($slug) => app(EnsureSicorePermission::class)->allows(request(), $slug));
+    }
+
     public function permissionsForRoute(string $route): array
     {
         $explicit = config('interface-permissions.routes', []);
@@ -117,9 +129,11 @@ class InterfaceAccess
         }
 
         if ($this->isIa()) {
-            if (in_array($route, ['ia.teachers.create', 'ia.teachers.submit', 'ia.teachers.submissions', 'enseignants.iefs', 'enseignants.etablissements', 'enseignants.check-identity'], true)) return $this->allows('enseignants.read');
+            if (in_array($route, ['ia.teachers.create', 'ia.teachers.submit'], true)) return $this->allows('enseignants.create');
+            if (in_array($route, ['ia.teachers.submissions', 'enseignants.iefs', 'enseignants.etablissements', 'enseignants.check-identity'], true)) return $this->allows('enseignants.read');
             if (in_array($route, ['dashboard', 'logout'], true)) return true;
-            if (in_array($route, ['enseignants.import.template', 'enseignants.import.store'], true)) return $this->allows('enseignants.read');
+            if ($route === 'enseignants.import.template') return $this->allows('enseignants.read');
+            if ($route === 'enseignants.import.store') return $this->allows('enseignants.create');
             $permission = match ($route) {
                 'enseignants.index', 'enseignants.legacy.index', 'ia.teachers.show', 'ia.structure', 'ia.iefs' => 'enseignants.read',
                 'paie.montants-engages-banque', 'paie.edition-salaires-banque', 'paie.elements-saisie-dashboard', 'paie.recap-elements-corps', 'paie.cumul-enseignants-ief', 'paie.effectifs-corps', 'paie.non-generee', 'paie.edition-enseignants', 'paie.edition-fonctionnaires', 'paie.mutuelles-sante', 'paie.situation-affectations', 'paie.prime-scolaire', 'paie.reliquats', 'paie.double-flux', 'paie.directeurs-interim', 'paie.heures-supplementaires-interim',
@@ -137,10 +151,6 @@ class InterfaceAccess
                 'paie.exemptions' => 'paie.exemptions.read',
                 'paie.fermeture-periode' => 'paie.cloture.read',
                 'ia.payroll.export' => 'paie.bulletins.export',
-                'paie.delegation-credits' => 'paie.delegation-credits.read',
-                'paie.edition-delegation' => 'paie.edition-delegation.read',
-                'paie.edition-engagement' => 'paie.edition-engagement.read',
-                'paie.projection' => 'paie.projection.read',
                 default => null,
             };
             if ($permission) return $this->allows($permission);
@@ -171,7 +181,9 @@ class InterfaceAccess
             }
             return $links;
         }
-        if (! $this->usesPermissions()) return $items;
+        if (! $this->usesPermissions()) {
+            return $this->isAdmin() && ! $this->isSuperAdmin() ? $this->adminNavigation($items) : $items;
+        }
 
         $visible = [];
         foreach ($items as $item) {
@@ -180,6 +192,28 @@ class InterfaceAccess
                 $item['links'] = $this->navigation($item['links']);
                 if ($item['links'] === []) continue;
             } elseif (! $this->allowsRoute($item['route'] ?? '')) {
+                continue;
+            }
+            $visible[] = $item;
+        }
+        return $visible;
+    }
+
+    /**
+     * Menu de l'administrateur : on retire les liens dont la permission explicite
+     * (config/interface-permissions.php) n'est pas dans sa session, par exemple « Permissions ».
+     */
+    private function adminNavigation(array $items): array
+    {
+        if (! session()->has('sicore_user.permissions') && ! session()->has('sicore_permissions')) return $items;
+
+        $explicit = config('interface-permissions.routes', []);
+        $visible = [];
+        foreach ($items as $item) {
+            if (isset($item['links'])) {
+                $item['links'] = $this->adminNavigation($item['links']);
+                if ($item['links'] === []) continue;
+            } elseif (isset($explicit[$item['route'] ?? '']) && ! $this->can($explicit[$item['route']])) {
                 continue;
             }
             $visible[] = $item;

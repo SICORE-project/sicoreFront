@@ -68,7 +68,7 @@
             <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
             Excel
           </a>
-          @if ($drhAccess->isSuperAdmin())<a class="btn-secondary" href="{{ route('enseignants.submissions') }}">Dossiers IA</a>@endif
+          @if ($drhAccess->can('enseignants.validate'))<a class="btn-secondary" href="{{ route('enseignants.submissions') }}">Dossiers IA</a>@endif
           @if(in_array(session('sicore_user.role_slug'), ['admin', 'super_admin', 'gestionnaire_ia'], true))
           <button class="btn-secondary" type="button" data-modal-open="teacher-import-modal">
             <i class="fa-solid fa-file-import" aria-hidden="true"></i> Importer
