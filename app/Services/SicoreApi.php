@@ -158,6 +158,41 @@ class SicoreApi implements SicoreApiClientInterface
         ));
     }
 
+
+/*
+|--------------------------------------------------------------------------
+| Édition des engagements par délégation
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Charger les référentiels du formulaire
+ * d'édition des engagements.
+ */
+public function delegationEngagementOptions(
+    string $token
+): array {
+    return $this->json($this->guard(
+        fn (): Response => $this->client($token)
+            ->get('/payroll/engagements-credits/options')
+    ));
+}
+
+/**
+ * Consulter les engagements par délégation
+ * selon les filtres sélectionnés.
+ */
+public function delegationEngagements(
+    string $token,
+    array $filters = []
+): array {
+    return $this->json($this->guard(
+        fn (): Response => $this->client($token)
+            ->get('/payroll/engagements-credits', $filters)
+    ));
+}
+
+
     /**
      * Détails d'une délégation.
      */
