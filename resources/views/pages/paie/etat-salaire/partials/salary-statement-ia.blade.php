@@ -96,7 +96,8 @@
     {{--
       N° Carton : N° d'autorisation des ventilations « salaire » de l'IA (niveau IA ou ses IEF),
       de l'année académique et du statut de l'état (cf. EtatSalaireCartons).
-      N° Bon d'engagement : saisie libre.
+      N° Bon d'engagement : crédit disponible du carton choisi (montant − déjà engagé,
+      comme la colonne « Disponible » des ventilations) ; non modifiable.
     --}}
     @php $cartons = collect($statement['cartons'] ?? []); @endphp
     <div class="salary-ia-fields">
@@ -105,13 +106,24 @@
         <select class="form-control" id="salaryIaCarton" data-salary-ia-input="carton">
           <option value="">{{ $cartons->isEmpty() ? 'Aucune ventilation pour cette période' : 'Choisir un N° d’autorisation' }}</option>
           @foreach ($cartons as $carton)
-            <option value="{{ $carton['numero'] }}">{{ $carton['label'] }}</option>
+            <option value="{{ $carton['numero'] }}"
+                    data-disponible-value="{{ (float) ($carton['disponible'] ?? 0) }}"
+                    data-disponible="{{ number_format((float) ($carton['disponible'] ?? 0), 0, ',', ' ') }} FCFA">{{ $carton['label'] }}</option>
           @endforeach
         </select>
       </div>
       <div class="form-group">
         <label for="salaryIaBon">N° Bon d'engagement</label>
-        <input class="form-control" id="salaryIaBon" type="text" maxlength="50" autocomplete="off" data-salary-ia-input="bon">
+        <input class="form-control" id="salaryIaBon" type="text" readonly placeholder="Choisir un N° Carton" data-salary-ia-input="bon">
+      </div>
+    </div>
+
+    {{-- Total net des agents cochés supérieur au disponible du carton : impression et SICA bloqués. --}}
+    <div class="salary-ia-alert" role="alert" data-salary-ia-insufficient hidden>
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <div>
+        <strong>Fonds insuffisants pour générer l’état des salaires du mois de {{ $statement['period_label'] ?? '' }}.</strong>
+        <span>Total de l’état : <b data-salary-ia-insufficient-total></b> FCFA — Disponible sur le carton : <b data-salary-ia-insufficient-available></b> FCFA.</span>
       </div>
     </div>
 
@@ -142,6 +154,8 @@
       const countOutput = root.querySelector('[data-salary-ia-count]');
       const sica = root.querySelector('[data-salary-ia-sica]');
       const printButton = root.querySelector('[data-salary-ia-print-button]');
+      const cartonSelect = root.querySelector('#salaryIaCarton');
+      const insufficientAlert = root.querySelector('[data-salary-ia-insufficient]');
       const money = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
       const titles = {
         IA: 'L’Inspecteur d’Académie (IA)',
@@ -167,8 +181,23 @@
         if (totalOutput) totalOutput.textContent = formatted;
         if (totalCell) totalCell.textContent = formatted;
         if (countOutput) countOutput.textContent = count;
-        if (sica) sica.classList.toggle('is-disabled', count === 0);
-        if (printButton) printButton.disabled = count === 0;
+
+        // Fonds insuffisants : total des agents cochés > disponible du carton choisi.
+        const option = cartonSelect?.selectedOptions[0];
+        const hasCarton = !!option && option.value !== '';
+        const available = hasCarton ? Number(option.dataset.disponibleValue) || 0 : 0;
+        const insufficient = hasCarton && total > available;
+        if (insufficientAlert) {
+          insufficientAlert.hidden = !insufficient;
+          insufficientAlert.querySelector('[data-salary-ia-insufficient-total]').textContent = formatted;
+          insufficientAlert.querySelector('[data-salary-ia-insufficient-available]').textContent = money.format(available);
+        }
+        // Ctrl+P : l'état n'est pas imprimé, seul le message l'est.
+        document.body.classList.toggle('salary-ia-insufficient', insufficient);
+
+        const blocked = count === 0 || insufficient;
+        if (sica) sica.classList.toggle('is-disabled', blocked);
+        if (printButton) printButton.disabled = blocked;
       };
 
       root.querySelectorAll('[data-salary-ia-check]').forEach((button) => {
@@ -186,7 +215,7 @@
       // Fichier SICA : les bulletins décochés sont exclus de l'export.
       sica?.addEventListener('click', (event) => {
         const unchecked = rows.filter((row) => !row.querySelector('[data-salary-ia-box]').checked);
-        if (unchecked.length === rows.length) {
+        if (unchecked.length === rows.length || sica.classList.contains('is-disabled')) {
           event.preventDefault();
           return;
         }
@@ -205,6 +234,15 @@
           statementDoc?.querySelectorAll('[data-statement-ref-line="' + key + '"]').forEach((el) => { el.hidden = value === ''; });
         });
       });
+      // N° Carton choisi → N° Bon d'engagement = crédit disponible du carton.
+      const carton = root.querySelector('#salaryIaCarton');
+      const bon = root.querySelector('#salaryIaBon');
+      carton?.addEventListener('change', () => {
+        bon.value = carton.selectedOptions[0]?.dataset.disponible || '';
+        bon.dispatchEvent(new Event('input'));
+        recalc(); // contrôle des fonds
+      });
+
       const bindRadio = (selector, key) => {
         root.querySelectorAll(selector).forEach((radio) => {
           radio.addEventListener('change', () => {
@@ -224,7 +262,7 @@
 
       printButton?.addEventListener('click', () => {
         recalc();
-        window.print();
+        if (!printButton.disabled) window.print();
       });
 
       recalc();

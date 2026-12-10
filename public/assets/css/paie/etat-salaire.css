@@ -779,6 +779,22 @@
   body.salary-ia-printing .salary-ia-statement {
     display: none !important;
   }
+
+  /* Fonds insuffisants (Ctrl+P) : l'état n'est pas imprimé, seul le message l'est. */
+  body.salary-ia-insufficient .salary-statement-document.is-print-only {
+    display: none !important;
+  }
+
+  body.salary-ia-insufficient .salary-ia-statement {
+    display: block !important;
+    border: 0;
+    box-shadow: none;
+  }
+
+  body.salary-ia-insufficient .salary-ia-statement > :not(.salary-ia-actions),
+  body.salary-ia-insufficient .salary-ia-actions > :not(.salary-ia-alert) {
+    display: none !important;
+  }
 }
 
 /* ===== Espace IA : consultation de l'état (partials/salary-statement-ia.blade.php) ===== */
@@ -925,4 +941,35 @@
   gap: 6px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Fonds insuffisants sur le carton choisi. */
+.salary-ia-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #f1b4b4;
+  border-radius: 12px;
+  background: #fdecec;
+  color: #8a1c1c;
+}
+
+.salary-ia-alert[hidden] {
+  display: none;
+}
+
+.salary-ia-alert i {
+  margin-top: 3px;
+  font-size: 18px;
+}
+
+.salary-ia-alert strong,
+.salary-ia-alert span {
+  display: block;
+}
+
+.salary-ia-alert span {
+  margin-top: 3px;
+  font-size: 13px;
 }
