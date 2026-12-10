@@ -221,6 +221,16 @@
   text-transform: uppercase;
 }
 
+/* Valeurs recalculées (effectif, montant) insérées dans le texte. */
+.salary-statement-scope strong span {
+  display: inline;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  text-transform: none;
+}
+
 .salary-statement-scope strong {
   overflow: hidden;
   color: #18382b;
@@ -310,34 +320,110 @@
   text-align: center;
 }
 
+/*
+ * Pied officiel : deux blocs « somme arrêtée » (en lettres), puis trois signatures
+ * en colonnes égales : signataire, service fait, visa de l'ordonnateur.
+ */
 .salary-statement-footer {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 40px;
+  display: grid;
+  gap: 22px;
   padding: 22px 30px 34px;
   border-top: 1px solid #d8e4de;
-}
-
-.salary-statement-footer strong,
-.salary-statement-footer span {
-  display: block;
-}
-
-.salary-statement-footer strong {
   color: #173b2b;
 }
 
-.salary-statement-footer span {
-  margin-top: 5px;
+.salary-statement-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+}
+
+.salary-statement-amounts span,
+.salary-statement-amounts strong,
+.salary-statement-amounts small {
+  display: block;
+}
+
+.salary-statement-amounts span {
+  color: #4f6158;
+  font-size: 13px;
+}
+
+.salary-statement-amounts strong {
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.salary-statement-amounts small {
+  margin-top: 2px;
+  color: #4f6158;
+  font-size: 12px;
+}
+
+.salary-statement-amounts small span {
+  display: inline;
+  font-size: inherit;
+}
+
+.salary-statement-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 40px;
+}
+
+.salary-statement-signatory {
+  min-width: 0;
+  min-height: 110px;
+  text-align: center;
+}
+
+.salary-statement-sign-role,
+.salary-statement-signatory strong {
+  display: block;
+}
+
+.salary-statement-sign-role {
+  min-height: 1.4em;
   color: #6c7b74;
   font-size: 12px;
 }
 
-.salary-statement-signatory {
-  max-width: 390px;
-  min-width: 280px;
-  text-align: center;
+.salary-statement-service-done {
+  color: #173b2b;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.salary-statement-signatory strong {
+  margin-top: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Visa masqué par l'IA : la place reste réservée pour garder l'alignement. */
+.salary-statement-footer .is-masked {
+  visibility: hidden;
+}
+
+/* Références saisies par l'IA (N° carton, bon d'engagement). */
+.salary-statement-refs {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin: 0;
+  padding: 0 0 10px;
+  font-size: 13px;
+}
+
+.salary-statement-refs:not(:has(span:not([hidden]))) {
+  display: none;
+}
+
+/* Document IA : uniquement à l'impression. */
+.salary-statement-document.is-print-only {
+  display: none;
 }
 
 @media (max-width: 1250px) {
@@ -365,11 +451,12 @@
     padding: 16px;
   }
 
-  .salary-statement-filter-header,
-  .salary-statement-footer {
+  .salary-statement-filter-header {
     flex-direction: column;
   }
 
+  .salary-statement-amounts,
+  .salary-statement-signatures,
   .salary-statement-filter-grid,
   .salary-statement-options,
   .salary-statement-official-header,
@@ -638,13 +725,75 @@
     height: 7mm;
   }
 
+  /* Colonnes toujours côte à côte (la règle « petit écran » les empilerait). */
   .salary-statement-footer {
-    padding: 4mm 2mm 0;
-    font-size: 6pt;
+    gap: 5mm;
+    padding: 5mm 4mm 0;
+    border-top: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
-  .salary-statement-footer span {
-    font-size: 5pt;
+  .salary-statement-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10mm;
+  }
+
+  .salary-statement-amounts span,
+  .salary-statement-amounts small {
+    font-size: 7pt;
+  }
+
+  .salary-statement-amounts strong {
+    font-size: 7pt;
+  }
+
+  .salary-statement-signatures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8mm;
+  }
+
+  .salary-statement-sign-role {
+    font-size: 7.5pt;
+  }
+
+  .salary-statement-signatory strong {
+    font-size: 8pt;
+  }
+
+  /* Espace réservé à la signature sous chaque signataire. */
+  .salary-statement-signatory {
+    min-height: 28mm;
+  }
+
+  .salary-statement-refs {
+    font-size: 7pt;
+    padding-bottom: 2mm;
+  }
+
+  /* Compte IA : le document commun remplace la liste à cocher. */
+  .salary-statement-document.is-print-only {
+    display: block;
+  }
+
+  body.salary-ia-printing .salary-ia-statement {
+    display: none !important;
+  }
+
+  /* Fonds insuffisants (Ctrl+P) : l'état n'est pas imprimé, seul le message l'est. */
+  body.salary-ia-insufficient .salary-statement-document.is-print-only {
+    display: none !important;
+  }
+
+  body.salary-ia-insufficient .salary-ia-statement {
+    display: block !important;
+    border: 0;
+    box-shadow: none;
+  }
+
+  body.salary-ia-insufficient .salary-ia-statement > :not(.salary-ia-actions),
+  body.salary-ia-insufficient .salary-ia-actions > :not(.salary-ia-alert) {
+    display: none !important;
   }
 }
 
@@ -658,12 +807,13 @@
   box-shadow: 0 16px 38px rgba(16, 58, 40, 0.08);
 }
 
-.salary-ia-print-header {
-  display: none;
-}
-
-.salary-ia-footer [hidden] {
-  display: none;
+.salary-ia-screen-header h3 {
+  margin: 0;
+  padding: 18px 20px 0;
+  color: #087445;
+  font-size: 16px;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .salary-ia-toolbar {
@@ -771,7 +921,7 @@
 .salary-ia-fields {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
 }
 
@@ -779,6 +929,11 @@
   min-width: 200px;
   margin: 0;
 }
+
+.salary-ia-fields .salary-ia-carton {
+  min-width: 320px;
+}
+
 
 .salary-ia-visa-option {
   display: inline-flex;
@@ -788,97 +943,33 @@
   cursor: pointer;
 }
 
-/* Impression depuis l'espace IA : seul l'état, avec les agents cochés. */
-@media print {
-  body.salary-ia-printing {
-    background: #fff !important;
-  }
+/* Fonds insuffisants sur le carton choisi. */
+.salary-ia-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #f1b4b4;
+  border-radius: 12px;
+  background: #fdecec;
+  color: #8a1c1c;
+}
 
-  body.salary-ia-printing * {
-    visibility: hidden;
-  }
+.salary-ia-alert[hidden] {
+  display: none;
+}
 
-  body.salary-ia-printing .salary-ia-statement,
-  body.salary-ia-printing .salary-ia-statement * {
-    visibility: visible;
-  }
+.salary-ia-alert i {
+  margin-top: 3px;
+  font-size: 18px;
+}
 
-  body.salary-ia-printing .salary-ia-statement {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    margin: 0;
-    border: 0;
-    box-shadow: none;
-  }
+.salary-ia-alert strong,
+.salary-ia-alert span {
+  display: block;
+}
 
-  body.salary-ia-printing .salary-ia-toolbar,
-  body.salary-ia-printing .salary-ia-actions,
-  body.salary-ia-printing .salary-ia-check,
-  body.salary-ia-printing .salary-ia-table tbody tr:not(.is-selected) {
-    display: none !important;
-  }
-
-  body.salary-ia-printing .salary-ia-table-wrap {
-    max-height: none;
-    overflow: visible;
-    padding: 0;
-  }
-
-  body.salary-ia-printing .salary-ia-table {
-    min-width: 0;
-    font-size: 9pt;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-
-  body.salary-ia-printing .salary-ia-print-header {
-    display: block;
-    padding: 0 0 10px;
-    text-align: center;
-  }
-
-  body.salary-ia-printing .salary-ia-print-header h3 {
-    margin: 0 0 6px;
-    color: #087445;
-    font-size: 13pt;
-  }
-
-  body.salary-ia-printing .salary-ia-print-meta {
-    display: flex;
-    justify-content: center;
-    gap: 30px;
-    margin: 0;
-    font-size: 10pt;
-  }
-
-  /* Trois blocs côte à côte, même sur une page A4 (les règles « petit écran » les empileraient). */
-  body.salary-ia-printing .salary-ia-footer {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 30px;
-    padding: 24px 10px 0;
-    border-top: 0;
-  }
-
-  body.salary-ia-printing .salary-ia-footer > div {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: none;
-    text-align: left;
-  }
-
-  body.salary-ia-printing .salary-ia-footer > .salary-statement-signatory {
-    text-align: center;
-  }
-
-  body.salary-ia-printing .salary-ia-footer strong {
-    font-size: 10pt;
-  }
-
-  body.salary-ia-printing .salary-ia-footer span {
-    font-size: 8pt;
-  }
+.salary-ia-alert span {
+  margin-top: 3px;
+  font-size: 13px;
 }
