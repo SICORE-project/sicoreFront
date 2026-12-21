@@ -159,6 +159,39 @@ class SicoreApi implements SicoreApiClientInterface
     }
 
 
+
+    /*
+|--------------------------------------------------------------------------
+| Édition des délégations de crédits
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Charger les référentiels du formulaire
+ * d'édition des délégations de crédits.
+ */
+public function delegationCreditReportOptions(
+    string $token
+): array {
+    return $this->json($this->guard(
+        fn (): Response => $this->client($token)
+            ->get('/payroll/edition-delegations-credits/options')
+    ));
+}
+
+/**
+ * Consulter les délégations de crédits
+ * selon les filtres sélectionnés.
+ */
+public function delegationCreditReport(
+    string $token,
+    array $filters = []
+): array {
+    return $this->json($this->guard(
+        fn (): Response => $this->client($token)
+            ->get('/payroll/edition-delegations-credits', $filters)
+    ));
+}
 /*
 |--------------------------------------------------------------------------
 | Édition des engagements par délégation

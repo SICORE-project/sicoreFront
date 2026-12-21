@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CreditEditionController;
 use App\Http\Controllers\DelegationEngagementController;
+use App\Http\Controllers\DelegationCreditReportController;
 use App\Http\Controllers\Paie\EtatSalaire\EtatSalaireController;
 use App\Http\Controllers\PayrollController;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +24,7 @@ Route::middleware(['sicore.auth', 'sicore.module:paie.bulletins.read'])->group(f
             'exemptions' => 'paie-exemptions',
             'travaux-periodiques' => 'paie-travaux-periodiques',
             'delegation-credits' => 'paie-delegation-credits',
-'edition-delegation' => 'paie-edition-delegation',
+//'edition-delegation' => 'paie-edition-delegation',
 //'edition-engagement' => 'paie-edition-engagement',
 'projection' => 'paie-projection',
             'recap-banque' => 'paie-recap-banque',
@@ -58,6 +59,20 @@ Route::middleware(['sicore.auth', 'sicore.module:paie.bulletins.read'])->group(f
         Route::get('/bulletins', [\App\Http\Controllers\PayrollBulletinController::class, 'index'])->name('bulletins');
 
 
+
+                /*
+        |--------------------------------------------------------------------------
+        | Édition des délégations de crédits
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/edition-delegation',
+            [DelegationCreditReportController::class, 'index']
+        )
+            ->middleware('sicore.module:paie.edition-delegation.read')
+            ->name('edition-delegation');
+            
         /*
 |--------------------------------------------------------------------------
 | Édition des engagements par délégation

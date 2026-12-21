@@ -63,6 +63,20 @@ interface SicoreApiClientInterface
 public function delegationCredits(string $token, array $filters = []): array;
 
 public function delegationCreditOptions(string $token): array;
+/*
+|--------------------------------------------------------------------------
+| Édition des délégations de crédits
+|--------------------------------------------------------------------------
+*/
+
+public function delegationCreditReportOptions(
+    string $token
+): array;
+
+public function delegationCreditReport(
+    string $token,
+    array $filters = []
+): array;
 
 /*
 |--------------------------------------------------------------------------
