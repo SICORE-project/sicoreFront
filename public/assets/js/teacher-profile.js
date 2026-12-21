@@ -21,7 +21,7 @@
       var lastName = teacherValue(teacher, 'nom', '');
       var fullName = (firstName + ' ' + lastName).trim() || 'Enseignant';
       var initials = ((firstName.charAt(0) || '') + (lastName.charAt(0) || '')).toUpperCase() || 'EN';
-      var statuses = { en_activite: 'En activité', retraite: 'Retraité', suspension_provisoire: 'Suspension provisoire', abandon: 'Abandon', decede: 'Décédé', integre: 'Intégré', radie: 'Radié', cessation_paiement: 'Cessation de paiement' };
+      var statuses = { en_activite: 'En activité', retraite: 'Retraité', suspension_provisoire: 'Suspension provisoire', abandon: 'Abandon', decede: 'Décédé', integre: 'Intégré (mis en solde)', radie: 'Radié', cessation_paiement: 'Cessation de paiement' };
       modal.querySelector('[data-view-initials]').textContent = initials;
       modal.querySelector('[data-view-full-name]').textContent = fullName;
       var matricule = teacherValue(teacher, 'matricule', '');

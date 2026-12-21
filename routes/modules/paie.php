@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CreditEditionController;
+use App\Http\Controllers\DelegationEngagementController;
 use App\Http\Controllers\Paie\EtatSalaire\EtatSalaireController;
 use App\Http\Controllers\PayrollController;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +24,7 @@ Route::middleware(['sicore.auth', 'sicore.module:paie.bulletins.read'])->group(f
             'travaux-periodiques' => 'paie-travaux-periodiques',
             'delegation-credits' => 'paie-delegation-credits',
 'edition-delegation' => 'paie-edition-delegation',
-'edition-engagement' => 'paie-edition-engagement',
+//'edition-engagement' => 'paie-edition-engagement',
 'projection' => 'paie-projection',
             'recap-banque' => 'paie-recap-banque',
             'cotisations-sociales' => 'paie-cotisations-sociales',
@@ -56,6 +57,19 @@ Route::middleware(['sicore.auth', 'sicore.module:paie.bulletins.read'])->group(f
             ->name('etat-salaires.export');
         Route::get('/bulletins', [\App\Http\Controllers\PayrollBulletinController::class, 'index'])->name('bulletins');
 
+
+        /*
+|--------------------------------------------------------------------------
+| Édition des engagements par délégation
+|--------------------------------------------------------------------------
+*/
+
+Route::get(
+    '/edition-engagement',
+    [DelegationEngagementController::class, 'index']
+)
+    ->middleware('sicore.module:paie.edition-engagement.read')
+    ->name('edition-engagement');
         foreach ($pages as $path => $slug) {
             Route::get('/'.$path, [PayrollController::class, 'show'])
                 ->defaults('slug', $slug)

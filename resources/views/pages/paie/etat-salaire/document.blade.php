@@ -5,7 +5,8 @@
   le bouton « Générer l’état » (/paie/etat-salaires?document=1&…).
   Vue choisie par PayrollController::viewFor() ; mêmes données que la page de filtres.
   Compte gestionnaire IA ($moduleData['scope_ia_id']) : liste à cocher
-  partials/salary-statement-ia.blade.php à la place du document complet.
+  partials/salary-statement-ia.blade.php à l'écran ; à l'impression, le même document
+  que le superadmin, limité aux agents cochés.
 --}}
 @section('title', 'SICORE - État des salaires')
 @section('content')
@@ -29,6 +30,12 @@
       @include('pages.paie.etat-salaire.partials.salary-statement-ia', [
         'statement' => $moduleData['salary_statement'],
         'statementRows' => collect($moduleData['salary_statement']['rows'] ?? []),
+      ])
+      @include('pages.paie.etat-salaire.partials.salary-statement-document', [
+        'statement' => $moduleData['salary_statement'],
+        'iaMode' => true,
+        'signataire' => 'L’Inspecteur d’Académie (IA)',
+        'ordonnateur' => 'L’Inspecteur d’Académie (IA)',
       ])
     @elseif (! empty($moduleData['salary_statement']))
       @include('pages.paie.etat-salaire.partials.salary-statement-document', [
@@ -66,14 +73,15 @@
 @push('scripts')
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const target = document.querySelector('[data-ordonnateur-label]');
       const labels = {
         IEF: 'L’Inspecteur de l’Éducation et de la Formation (IEF)',
         IA: 'L’Inspecteur d’Académie (IA)',
       };
       document.querySelectorAll('[data-ordonnateur-choice]').forEach((radio) => {
         radio.addEventListener('change', () => {
-          if (target && radio.checked) target.textContent = labels[radio.value];
+          if (!radio.checked) return;
+          document.querySelectorAll('[data-salary-statement="auto"] [data-statement-sign="ordonnateur"]')
+            .forEach((target) => { target.textContent = labels[radio.value]; });
         });
       });
     });

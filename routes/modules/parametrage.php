@@ -38,6 +38,9 @@ Route::middleware(['sicore.auth', 'sicore.module:parametrage.ia.read,parametrage
         */
 
         Route::get('/enseignants', [EnseignantController::class, 'index'])->name('enseignants.index');
+        // Alertes de départ à la retraite (60 ans) et déclaration de la retraite.
+        Route::get('/enseignants/departs-retraite', [\App\Http\Controllers\Parametrage\TeacherRetirementController::class, 'index'])->name('enseignants.retraites');
+        Route::post('/enseignants/{enseignant}/retraite', [\App\Http\Controllers\Parametrage\TeacherRetirementController::class, 'declare'])->whereNumber('enseignant')->name('enseignants.retraites.declare');
         Route::get('/enseignants/soumissions', [EnseignantController::class, 'submissions'])->name('enseignants.submissions');
         Route::post('/enseignants/soumissions/{id}/valider', [EnseignantController::class, 'approveSubmission'])->whereNumber('id')->name('enseignants.submissions.approve');
         Route::get('/enseignants/import/modele', [\App\Http\Controllers\Parametrage\TeacherImportController::class, 'template'])->name('enseignants.import.template');
@@ -52,6 +55,13 @@ Route::middleware(['sicore.auth', 'sicore.module:parametrage.ia.read,parametrage
         Route::get('/enseignants/{enseignant}/modifier', [EnseignantController::class, 'edit'])->whereNumber('enseignant')->name('enseignants.edit');
         Route::put('/enseignants/{enseignant}', [EnseignantController::class, 'update'])->whereNumber('enseignant')->name('enseignants.update');
         Route::delete('/enseignants/{enseignant}', [EnseignantController::class, 'destroy'])->whereNumber('enseignant')->name('enseignants.destroy');
+        // Historique des statuts (en activité, intégré / mis en solde, décédé…).
+        Route::get('/enseignants/{enseignant}/statuts', [\App\Http\Controllers\Parametrage\TeacherStatusHistoryController::class, 'index'])->whereNumber('enseignant')->name('enseignants.statuts.index');
+        // Pièces justificatives (enrôlement, mise à jour, dossiers soumis par une IA).
+        Route::get('/enseignants/{enseignant}/documents', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'index'])->whereNumber('enseignant')->name('enseignants.documents.index');
+        Route::get('/enseignants/{enseignant}/documents/{document}', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'download'])->whereNumber(['enseignant', 'document'])->name('enseignants.documents.download');
+        Route::delete('/enseignants/{enseignant}/documents/{document}', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'destroy'])->whereNumber(['enseignant', 'document'])->name('enseignants.documents.destroy');
+        Route::get('/enseignants/soumissions/{id}/documents/{document}', [\App\Http\Controllers\Parametrage\TeacherDocumentController::class, 'submissionDownload'])->whereNumber(['id', 'document'])->name('enseignants.submissions.documents.download');
         Route::get('/enseignants/{enseignant}', [EnseignantSpecialiteController::class, 'show'])->whereNumber('enseignant')
             ->name('enseignants.show');
         Route::post('/enseignants/{enseignant}/disciplines', [EnseignantSpecialiteController::class, 'store'])

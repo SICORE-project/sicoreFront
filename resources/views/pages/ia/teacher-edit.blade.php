@@ -27,10 +27,24 @@
     @else
       @if (session('error'))<div class="alert alert-error" role="alert" style="margin-top: 12px">{{ session('error') }}</div>@endif
 
-      <form class="table-card teacher-edit-form" method="POST" action="{{ route('ia.teachers.update', $form['id']) }}">
+      <form class="table-card teacher-edit-form" method="POST" action="{{ route('ia.teachers.update', $form['id']) }}" enctype="multipart/form-data">
         @csrf @method('PUT')
         <h2>{{ $form['matricule'] }} — {{ $form['name'] }}</h2>
         <p class="table-card-subtitle">La fiche est modifiée tout de suite. Elle sera prise en compte à la validation de la prochaine Édition non encore validée (Paie &gt; États de présence &gt; Édition) ; un mois déjà validé ne change plus.</p>
+
+        <fieldset class="edition-fieldset">
+          <legend>Statut</legend>
+          <div class="form-grid two-columns">
+            <div class="form-group"><label for="ed_statut">Statut</label>
+              <select class="form-control" id="ed_statut" name="statut" data-initial="{{ $v['statut'] ?? '' }}">{!! $select('statut', $o['statuts'] ?? []) !!}</select>
+              <small class="text-muted">Décédé, abandon, retraité ou intégré (mis en solde) : l’enseignant est automatiquement désactivé et sort de la paie.</small>
+              @error('statut')<small class="field-error">{{ $message }}</small>@enderror</div>
+            <div class="form-group"><label for="ed_date_statut">Date du statut</label>
+              <input class="form-control" id="ed_date_statut" name="date_statut" type="date" max="{{ now()->toDateString() }}" value="{{ $val('date_statut') }}" data-initial="{{ $v['date_statut'] ?? '' }}">
+              <small class="text-muted">Par exemple la date du décès. Vide : date du jour.</small>
+              @error('date_statut')<small class="field-error">{{ $message }}</small>@enderror</div>
+          </div>
+        </fieldset>
 
         <fieldset class="edition-fieldset">
           <legend>Situation familiale</legend>
@@ -109,6 +123,11 @@
           </div>
         </fieldset>
 
+        <fieldset class="edition-fieldset">
+          <legend>Pièces justificatives</legend>
+          @include('pages.enseignants.partials.documents', ['prefix' => 'ia-teacher-edit', 'canDelete' => true, 'listUrl' => route('enseignants.documents.index', $form['id'])])
+        </fieldset>
+
         <div class="form-actions">
           <a class="btn-secondary" href="{{ route('ia.teachers.show', $form['id']) }}">Annuler</a>
           <button class="btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Enregistrer</button>
@@ -130,7 +149,19 @@
 @endpush
 
 @push('scripts')
+<script src="{{ asset('assets/js/teacher-documents.js') }}?v={{ filemtime(public_path('assets/js/teacher-documents.js')) }}"></script>
 <script>
+  (function () {
+    // Nouveau statut : la date repart du jour (comme dans la fiche Personnel) ; retour au statut d'origine : date d'origine.
+    var statut = document.getElementById('ed_statut');
+    var date = document.getElementById('ed_date_statut');
+    if (!statut || !date) return;
+    statut.addEventListener('change', function () {
+      var today = new Date();
+      today = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      date.value = statut.value === statut.dataset.initial ? date.dataset.initial : today;
+    });
+  }());
   (function () {
     // Lieux de service limités à l'IEF choisie.
     var ief = document.getElementById('ed_ief');

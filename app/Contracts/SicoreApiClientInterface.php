@@ -64,6 +64,21 @@ public function delegationCredits(string $token, array $filters = []): array;
 
 public function delegationCreditOptions(string $token): array;
 
+/*
+|--------------------------------------------------------------------------
+| Édition des engagements par délégation
+|--------------------------------------------------------------------------
+*/
+
+public function delegationEngagementOptions(
+    string $token
+): array;
+
+public function delegationEngagements(
+    string $token,
+    array $filters = []
+): array;
+
 public function delegationCredit(string $token, int $id): array;
 
 public function createDelegationCredit(string $token, array $payload): array;

@@ -29,7 +29,9 @@ class IaWorkspaceTest extends TestCase
             ->assertDontSee('name="ia_id"', false)->assertDontSee('Paramétrage')->assertDontSee('Gestion utilisateur')
             ->assertSee(route('enseignants.import.store'), false)
             ->assertSee('Importer et soumettre à la DAGE');
-        Http::assertSentCount(2);
+        // Liste, référentiels et alertes retraite (bandeau) : uniquement des routes de l'IA.
+        Http::assertSentCount(3);
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/ia/enseignants/alertes-retraite'));
         Http::assertSent(fn ($r) => str_contains($r->url(), '/ia/enseignants') && $r['ia_id'] == 1);
     }
 
@@ -100,10 +102,41 @@ class IaWorkspaceTest extends TestCase
         ]);
         $this->get(route('ia.teachers.create'))->assertOk()
             ->assertSee(route('ia.teachers.submit'), false)->assertSee('teacher-create-modal', false);
-        $this->post(route('ia.teachers.submit'), ['ia_id' => 1, 'nom' => 'Diop'])
+        $this->post(route('ia.teachers.submit'), ['ia_id' => 1, 'nom' => 'Diop', 'statut' => 'en_activite'])
             ->assertRedirect(route('ia.teachers.submissions'));
         Http::assertSent(fn ($request) => $request->method() === 'POST' && str_ends_with($request->url(), '/ia/teacher-submissions'));
         Http::assertNotSent(fn ($request) => str_contains($request->url(), '/admin/personnel/enseignants'));
+    }
+
+    public function test_ia_manager_can_change_teacher_status(): void
+    {
+        $form = ['id' => 5, 'matricule' => '202600005/A', 'name' => 'Awa Diop',
+            'values' => ['statut' => 'en_activite', 'date_statut' => '2026-01-10', 'nombre_enfants' => 1],
+            'options' => ['statuts' => [['value' => 'en_activite', 'label' => 'En activité'], ['value' => 'decede', 'label' => 'Décédé']]]];
+        Http::fake([
+            '*/ia/enseignants/5/formulaire*' => Http::response(['data' => $form]),
+            '*/ia/enseignants/5' => Http::response(['message' => 'Fiche mise à jour.']),
+        ]);
+        $this->get(route('ia.teachers.edit', 5))->assertOk()
+            ->assertSee('name="statut"', false)->assertSee('name="date_statut"', false)->assertSee('Décédé');
+        $this->put(route('ia.teachers.update', 5), ['statut' => 'decede', 'date_statut' => '2026-12-02', 'nombre_enfants' => 1])
+            ->assertRedirect(route('ia.teachers.show', 5));
+        Http::assertSent(fn ($request) => $request->method() === 'PUT' && str_ends_with($request->url(), '/ia/enseignants/5')
+            && $request['statut'] === 'decede' && $request['date_statut'] === '2026-12-02' && ! isset($request['nombre_enfants']));
+    }
+
+    public function test_status_history_is_relayed_from_ia_endpoint_and_integrated_filter_is_accepted(): void
+    {
+        Http::fake([
+            '*/ia/enseignants/5/statuts*' => Http::response(['data' => [
+                ['nouveau_statut' => 'integre', 'nouveau_statut_libelle' => 'Intégré (mis en solde)', 'date_statut' => '2026-11-01'],
+            ]]),
+            '*/ia/enseignants*' => Http::response(['data' => [], 'total' => 0, 'current_page' => 1, 'last_page' => 1]),
+            '*/ia/referentiels*' => Http::response(['data' => ['iefs' => [], 'etablissements' => []]]),
+        ]);
+        $this->getJson(route('enseignants.statuts.index', 5))->assertOk()->assertJsonPath('data.0.nouveau_statut', 'integre');
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/ia/enseignants/5/statuts'));
+        $this->get(route('enseignants.index', ['statut' => 'integre']))->assertOk()->assertSee('Intégrés (mis en solde)');
     }
 
     public function test_ia_submission_page_does_not_offer_approval(): void
@@ -128,6 +161,6 @@ class IaWorkspaceTest extends TestCase
             ->assertSee('name="engagement" value="vacataire"', false);
         // 5 cartes : les fonctionnaires ne sont pas gérés par l'application.
         $this->assertSame(5, substr_count($response->getContent(), '<article class="stat-card">'));
-        Http::assertSent(fn ($request) => str_contains($request->url(), '/ia/enseignants') && $request['engagement'] === 'vacataire');
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/ia/enseignants') && ($request->data()['engagement'] ?? null) === 'vacataire');
     }
 }

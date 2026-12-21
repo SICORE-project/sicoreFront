@@ -24,6 +24,9 @@ class="app-body" @yield('page_attributes')
   {{-- Chaque fichier resources/views/pages/... fournit cette section. --}}
   @yield('content')
 
+  {{-- Alerte persistante : enseignants atteignant 60 ans (retraite) dans le périmètre. --}}
+  <x-retirement-alert />
+
   @if (request()->routeIs('parametres.*', 'enseignants.*'))
     <x-delete-confirmation />
   @endif

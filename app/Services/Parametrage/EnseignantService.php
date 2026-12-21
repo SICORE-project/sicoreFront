@@ -73,7 +73,8 @@ class EnseignantService
             default => $response->json('message', 'L’opération sur l’enseignant n’a pas pu aboutir.'),
         };
 
-        return ['success' => $response->successful(), 'message' => $message, 'errors' => $response->status() === 422 ? (array) $response->json('errors', []) : []];
+        return ['success' => $response->successful(), 'message' => $message, 'errors' => $response->status() === 422 ? (array) $response->json('errors', []) : [],
+            'data' => $response->successful() ? $response->json('data') : null];
     }
 
     private function emptyResult(string $message): array
