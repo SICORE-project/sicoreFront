@@ -192,7 +192,7 @@
             </div>
 
             <div class="form-group">
-                <label for="dc-filter-periode">Période de paie</label>
+                <label for="dc-filter-periode">Période</label>
                 <input type="text" class="form-control" id="dc-filter-periode"
                        name="periode_paie" maxlength="100"
                        value="{{ request('periode_paie') }}"
@@ -254,7 +254,9 @@
                                 </td>
 
                                 <td>
-                                    {{ data_get($delegation, 'date_delegation', '—') }}
+                                {{ data_get($delegation, 'date_delegation')
+    ? \Carbon\Carbon::parse(data_get($delegation, 'date_delegation'))->format('d/m/Y')
+    : '—' }}
                                 </td>
 
                                 <td>
@@ -433,7 +435,7 @@
                 </div>
 
                 <div class="form-field">
-                    <label for="dc-periode">Période de paie *</label>
+                    <label for="dc-periode">Période *</label>
                     <input type="text" id="dc-periode" name="periode_paie"
                            maxlength="100" placeholder="Ex. : Août 2026" required>
                 </div>
