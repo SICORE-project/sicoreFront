@@ -144,5 +144,19 @@ public function deleteDelegationVentilation(
     int $ventilationId
 ): array;
 
+/*
+|--------------------------------------------------------------------------
+| Projections budgétaires des délégations de crédits
+|--------------------------------------------------------------------------
+*/
+
+public function delegationProjectionOptions(
+    string $token
+): array;
+
+public function delegationProjections(
+    string $token,
+    array $filters = []
+): array;
 
 }

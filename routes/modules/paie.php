@@ -3,6 +3,7 @@
 use App\Http\Controllers\CreditEditionController;
 use App\Http\Controllers\DelegationEngagementController;
 use App\Http\Controllers\DelegationCreditReportController;
+use App\Http\Controllers\DelegationProjectionController;
 use App\Http\Controllers\Paie\EtatSalaire\EtatSalaireController;
 use App\Http\Controllers\PayrollController;
 use Illuminate\Support\Facades\Route;
@@ -26,7 +27,7 @@ Route::middleware(['sicore.auth', 'sicore.module:paie.bulletins.read'])->group(f
             'delegation-credits' => 'paie-delegation-credits',
 //'edition-delegation' => 'paie-edition-delegation',
 //'edition-engagement' => 'paie-edition-engagement',
-'projection' => 'paie-projection',
+//'projection' => 'paie-projection',
             'recap-banque' => 'paie-recap-banque',
             'cotisations-sociales' => 'paie-cotisations-sociales',
             'elements-saisie-dashboard' => 'paie-elements-saisie-dashboard',
@@ -85,6 +86,19 @@ Route::get(
 )
     ->middleware('sicore.module:paie.edition-engagement.read')
     ->name('edition-engagement');
+
+    /*
+|--------------------------------------------------------------------------
+| Projections budgétaires
+|--------------------------------------------------------------------------
+*/
+
+Route::get(
+    '/projection',
+    [DelegationProjectionController::class, 'index']
+)
+    ->middleware('sicore.module:paie.projection.read')
+    ->name('projection');
         foreach ($pages as $path => $slug) {
             Route::get('/'.$path, [PayrollController::class, 'show'])
                 ->defaults('slug', $slug)

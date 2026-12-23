@@ -416,6 +416,49 @@
 
                 </div>
 
+                @php
+    $calculerTaux = static function ($credit, $engagement) {
+        $credit = (float) ($credit ?? 0);
+        $engagement = (float) ($engagement ?? 0);
+
+        if ($credit <= 0) {
+            return null;
+        }
+
+        return ($engagement / $credit) * 100;
+    };
+
+    $formatTaux = static function ($taux) {
+        return $taux === null
+            ? 'N/A'
+            : number_format($taux, 2, ',', ' ') . ' %';
+    };
+
+    $couleurTaux = static function ($taux) {
+        return match (true) {
+            $taux === null => 'gray',
+            $taux >= 90 => 'red',
+            $taux >= 70 => 'orange',
+            default => 'green',
+        };
+    };
+
+    $libelleTaux = static function ($taux) {
+        return match (true) {
+            $taux === null => 'Taux non calculable : crédit nul ou invalide',
+            $taux > 100 => 'Crédit dépassé',
+            $taux >= 100 => 'Crédit épuisé',
+            $taux >= 90 => 'Crédit presque épuisé',
+            $taux >= 70 => 'Vigilance budgétaire',
+            default => 'Consommation normale',
+        };
+    };
+
+    $tauxGlobal = $calculerTaux(
+        $stats['montant_ventile'] ?? 0,
+        $stats['engagement_cumule'] ?? 0
+    );
+@endphp
                 {{-- Statistiques financières --}}
 
                 <div class="de-stats-grid">
@@ -465,6 +508,65 @@
                     @endforeach
 
                 </div>
+
+                {{-- Taux de consommation des crédits --}}
+
+<div class="de-consumption-card">
+
+    <div class="de-consumption-header">
+
+        <div class="de-stat-top">
+
+            <span class="de-stat-icon {{ $couleurTaux($tauxGlobal) }}">
+                <i class="fa-solid fa-chart-pie"></i>
+            </span>
+
+            <span class="de-stat-label">
+                Taux de consommation des crédits
+            </span>
+
+        </div>
+
+        <div class="de-consumption-value {{ $couleurTaux($tauxGlobal) }}">
+            {{ $formatTaux($tauxGlobal) }}
+        </div>
+
+    </div>
+
+    <div class="de-consumption-track">
+
+        <div
+            class="de-consumption-progress {{ $couleurTaux($tauxGlobal) }}"
+            style="width: {{ max(0, min(100, $tauxGlobal ?? 0)) }}%;"
+        ></div>
+
+    </div>
+
+    <div class="de-consumption-footer">
+
+        <span class="de-consumption-status {{ $couleurTaux($tauxGlobal) }}">
+            {{ $libelleTaux($tauxGlobal) }}
+        </span>
+
+        @if($tauxGlobal !== null && $tauxGlobal <= 100)
+
+            <span>
+                {{ $formatTaux(100 - $tauxGlobal) }}
+                de crédits disponibles
+            </span>
+
+        @elseif($tauxGlobal !== null)
+
+            <span class="de-red">
+                Dépassement de
+                {{ $formatTaux($tauxGlobal - 100) }}
+            </span>
+
+        @endif
+
+    </div>
+
+</div>
 
                 {{-- Anomalies éventuelles --}}
 
@@ -537,6 +639,7 @@
                                         <th class="de-number">Engagement du mois</th>
                                         <th class="de-number">Engagement cumulé</th>
                                         <th class="de-number">Disponible</th>
+                                        <th class="de-number">Taux de consommation</th>
                                     </tr>
                                 </thead>
 
@@ -596,6 +699,23 @@
                                                 {{ $formatMontant($record['montant_disponible'] ?? null) }}
                                             </td>
 
+                                            @php
+    $tauxVentilation = $calculerTaux(
+        $record['montant_ventile'] ?? 0,
+        $record['engagement_cumule'] ?? 0
+    );
+@endphp
+
+<td class="de-number">
+
+    <span class="de-rate-pill {{ $couleurTaux($tauxVentilation) }}">
+
+        {{ $formatTaux($tauxVentilation) }}
+
+    </span>
+
+</td>
+
                                         </tr>
 
                                     @endforeach
@@ -629,6 +749,15 @@
                                         <td class="de-number {{ (float) ($stats['montant_disponible'] ?? 0) < 0 ? 'de-red' : 'de-green' }}">
                                             {{ $formatMontant($stats['montant_disponible'] ?? null) }}
                                         </td>
+                                        <td class="de-number">
+
+    <span class="de-rate-pill {{ $couleurTaux($tauxGlobal) }}">
+
+        {{ $formatTaux($tauxGlobal) }}
+
+    </span>
+
+</td>
 
                                     </tr>
 
@@ -985,7 +1114,7 @@
 
     .de-page .de-table {
         width: 100%;
-        min-width: 1450px;
+        min-width: 1600px;
         border-collapse: collapse;
         font-size: 12px;
     }
@@ -1156,6 +1285,154 @@
         }
 
     }
+    /* ==========================================
+   TAUX DE CONSOMMATION DES CRÉDITS
+========================================== */
+
+.de-page .de-consumption-card {
+    background: #fff;
+    border: 1px solid var(--de-border);
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 24px;
+}
+
+.de-page .de-consumption-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.de-page .de-consumption-header .de-stat-top {
+    margin-bottom: 0;
+}
+
+.de-page .de-consumption-value {
+    font-size: 26px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.de-page .de-consumption-track {
+    width: 100%;
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.de-page .de-consumption-progress {
+    height: 100%;
+    border-radius: 20px;
+    transition: width .4s ease;
+}
+
+.de-page .de-consumption-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--de-muted);
+}
+
+.de-page .de-consumption-status {
+    font-weight: 600;
+}
+
+/* Couleurs selon le taux */
+
+.de-page .de-consumption-value.green,
+.de-page .de-consumption-status.green {
+    color: #15803d;
+}
+
+.de-page .de-consumption-value.orange,
+.de-page .de-consumption-status.orange {
+    color: #b45309;
+}
+
+.de-page .de-consumption-value.red,
+.de-page .de-consumption-status.red {
+    color: #dc2626;
+}
+
+.de-page .de-consumption-value.gray,
+.de-page .de-consumption-status.gray {
+    color: #64748b;
+}
+
+.de-page .de-consumption-progress.green {
+    background: #16a34a;
+}
+
+.de-page .de-consumption-progress.orange {
+    background: #f59e0b;
+}
+
+.de-page .de-consumption-progress.red {
+    background: #dc2626;
+}
+
+.de-page .de-consumption-progress.gray {
+    background: #94a3b8;
+}
+
+.de-page .de-stat-icon.red {
+    color: #dc2626;
+    background: #fee2e2;
+}
+
+/* Taux dans le tableau */
+
+.de-page .de-rate-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.de-page .de-rate-pill.green {
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.de-page .de-rate-pill.orange {
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.de-page .de-rate-pill.red {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.de-page .de-rate-pill.gray {
+    color: #64748b;
+    background: #f1f5f9;
+}
+
+@media (max-width: 650px) {
+
+    .de-page .de-consumption-card {
+        padding: 16px;
+    }
+
+    .de-page .de-consumption-value {
+        font-size: 22px;
+    }
+
+}
 
 </style>
 
